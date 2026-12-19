@@ -111,6 +111,12 @@ func (s Scenario) gpuTimes() gpu.Config {
 	if s.GPU.DecodePerToken > 0 {
 		cfg.DecodePerToken = s.GPU.DecodePerToken.Duration()
 	}
+	if s.GPU.DecodePerSeq > 0 {
+		cfg.DecodePerSeq = s.GPU.DecodePerSeq.Duration()
+	}
+	if s.Workers.MaxOutstanding > 0 {
+		cfg.MaxOutstanding = s.Workers.MaxOutstanding
+	}
 	return cfg
 }
 
@@ -119,6 +125,7 @@ func (s Scenario) gpuConfig() gpu.Config {
 	factor := s.scale()
 	cfg.PrefillPerToken = scaleDuration(cfg.PrefillPerToken, factor)
 	cfg.DecodePerToken = scaleDuration(cfg.DecodePerToken, factor)
+	cfg.DecodePerSeq = scaleDuration(cfg.DecodePerSeq, factor)
 	cfg.TimeScale = 1
 	return cfg
 }

@@ -6,7 +6,9 @@ controls the cluster, workload, faults, and output. One seed controls every RNG.
 window/aging/timeouts and Prefill/Decode estimates, worker flush/heartbeat,
 arrivals, and fault delays. Client timeouts stay in wall-clock time so retries
 can cover real reconnects. At `time_scale: 1`, defaults are 50µs prefill per
-token and 20ms decode per output token.
+token. Decode step time is 12ms + 8ms per active sequence, so one sequence
+takes 20ms per output token. Prefill is exclusive on a worker; concurrent
+prefills queue and that wait is reported as queue time.
 
 ## Run
 

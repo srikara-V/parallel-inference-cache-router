@@ -116,7 +116,9 @@ func (c *Cluster) startWorker(id uint32) error {
 	}
 	addr := listener.Addr().String()
 	cfg := c.Scenario.workerConfig(id, addr, epochFile)
-	sim := gpu.New(c.Scenario.gpuConfig())
+	gpuCfg := c.Scenario.gpuConfig()
+	gpuCfg.MaxOutstanding = cfg.MaxOutstanding
+	sim := gpu.New(gpuCfg)
 	impl, err := worker.MakeWorkerServer(cfg, sim.Executor())
 	if err != nil {
 		listener.Close()

@@ -58,6 +58,7 @@ type WorkersFile struct {
 type GPUFile struct {
 	PrefillPerToken Duration `yaml:"prefill_per_token"`
 	DecodePerToken  Duration `yaml:"decode_per_token"`
+	DecodePerSeq    Duration `yaml:"decode_per_seq"`
 	TimeScale       float64  `yaml:"time_scale"`
 }
 

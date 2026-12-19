@@ -28,7 +28,8 @@ func main() {
 		blockSize  = flag.Int("block-size", 32, "tokens per cache block")
 		maxOut     = flag.Int("max-outstanding", 16, "max concurrent executes")
 		prefill    = flag.Duration("prefill-per-token", 50*time.Microsecond, "simulated prefill per token")
-		decode     = flag.Duration("decode-per-token", 20*time.Millisecond, "simulated decode per output token")
+		decode     = flag.Duration("decode-per-token", 12*time.Millisecond, "decode step base time")
+		decodeSeq  = flag.Duration("decode-per-seq", 8*time.Millisecond, "extra decode step time per active sequence")
 		timeScale  = flag.Float64("time-scale", 1, "multiplier on simulated delays")
 	)
 	flag.Parse()
@@ -53,6 +54,8 @@ func main() {
 		BlockSize:       cfg.BlockSize,
 		PrefillPerToken: *prefill,
 		DecodePerToken:  *decode,
+		DecodePerSeq:    *decodeSeq,
+		MaxOutstanding:  cfg.MaxOutstanding,
 		TimeScale:       *timeScale,
 	})
 	impl, err := worker.MakeWorkerServer(cfg, sim.Executor())
