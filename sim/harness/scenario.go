@@ -1,0 +1,108 @@
+// Package harness runs the router and workers in one process from a scenario file.
+package harness
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Scenario is the single config that controls a simulate run. Seed drives every RNG.
+type Scenario struct {
+	Name      string       `yaml:"name"`
+	Seed      int64        `yaml:"seed"`
+	TimeScale float64      `yaml:"time_scale"`
+	Router    RouterFile   `yaml:"router"`
+	Workers   WorkersFile  `yaml:"workers"`
+	GPU       GPUFile      `yaml:"gpu"`
+	Workload  WorkloadFile `yaml:"workload"`
+	Client    ClientFile   `yaml:"client"`
+	Check     CheckFile    `yaml:"check"`
+}
+
+type RouterFile struct {
+	BlockSize        int      `yaml:"block_size"`
+	ReplicaLimit     int      `yaml:"replica_limit"`
+	BatchSize        int      `yaml:"batch_size"`
+	QueueSize        int      `yaml:"queue_size"`
+	Retries          int      `yaml:"retries"`
+	Window           Duration `yaml:"window"`
+	Prefill          Duration `yaml:"prefill"`
+	Decode           Duration `yaml:"decode"`
+	Aging            Duration `yaml:"aging"`
+	HeartbeatTimeout Duration `yaml:"heartbeat_timeout"`
+	AttemptTimeout   Duration `yaml:"attempt_timeout"`
+	RepairTimeout    Duration `yaml:"repair_timeout"`
+}
+
+type WorkersFile struct {
+	Count          int      `yaml:"count"`
+	Capacity       int      `yaml:"capacity"`
+	BlockSize      int      `yaml:"block_size"`
+	MaxOutstanding int      `yaml:"max_outstanding"`
+	History        int      `yaml:"history"`
+	Heartbeat      Duration `yaml:"heartbeat"`
+}
+
+type GPUFile struct {
+	PrefillPerToken Duration `yaml:"prefill_per_token"`
+	DecodePerToken  Duration `yaml:"decode_per_token"`
+	TimeScale       float64  `yaml:"time_scale"`
+}
+
+type WorkloadFile struct {
+	Trees         int      `yaml:"trees"`
+	PrefixTokens  int      `yaml:"prefix_tokens"`
+	SuffixMin     int      `yaml:"suffix_min"`
+	SuffixMax     int      `yaml:"suffix_max"`
+	FanOut        int      `yaml:"fan_out"`
+	Depth         int      `yaml:"depth"`
+	PoissonPerSec float64  `yaml:"poisson_per_sec"`
+	SiblingBurst  Duration `yaml:"sibling_burst"`
+	SpawnDelay    Duration `yaml:"spawn_delay"`
+	ToolCallProb  float64  `yaml:"tool_call_prob"`
+	LifetimeMin   Duration `yaml:"lifetime_min"`
+	LifetimeMax   Duration `yaml:"lifetime_max"`
+}
+
+type ClientFile struct {
+	Timeout      Duration `yaml:"timeout"`
+	Retries      int      `yaml:"retries"`
+	RetryBackoff Duration `yaml:"retry_backoff"`
+}
+
+type CheckFile struct {
+	MinSiblingReuse int `yaml:"min_sibling_reuse"`
+}
+
+func Load(path string) (Scenario, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Scenario{}, err
+	}
+	var scenario Scenario
+	if err := yaml.Unmarshal(data, &scenario); err != nil {
+		return Scenario{}, err
+	}
+	scenario.applyDefaults()
+	if scenario.Seed == 0 {
+		return Scenario{}, fmt.Errorf("seed is required")
+	}
+	return scenario, nil
+}
+
+func (s *Scenario) applyDefaults() {
+	if s.TimeScale == 0 {
+		s.TimeScale = 1
+	}
+	if s.Workers.Count == 0 {
+		s.Workers.Count = 2
+	}
+	if s.GPU.TimeScale == 0 {
+		s.GPU.TimeScale = 0.001
+	}
+}
+
+func (s Scenario) waitOnline() time.Duration { return 5 * time.Second }

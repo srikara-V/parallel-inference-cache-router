@@ -1,0 +1,41 @@
+name: basic
+seed: 1
+time_scale: 0.05
+
+router:
+  block_size: 32
+  replica_limit: 2
+  batch_size: 32
+  window: 2ms
+
+workers:
+  count: 2
+  capacity: 8192
+  block_size: 32
+  max_outstanding: 16
+
+gpu:
+  prefill_per_token: 1us
+  decode_per_token: 1ms
+  time_scale: 0.001
+
+workload:
+  trees: 1
+  prefix_tokens: 2048
+  suffix_min: 64
+  suffix_max: 256
+  fan_out: 3
+  depth: 1
+  sibling_burst: 3ms
+  spawn_delay: 20ms
+  tool_call_prob: 0
+  lifetime_min: 2s
+  lifetime_max: 2s
+
+client:
+  timeout: 10s
+  retries: 2
+  retry_backoff: 20ms
+
+check:
+  min_sibling_reuse: 2048
