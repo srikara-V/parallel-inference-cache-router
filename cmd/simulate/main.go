@@ -26,6 +26,11 @@ func main() {
 
 func printResult(result harness.Result) {
 	fmt.Printf("scenario=%s seed=%d requests=%d\n", result.Scenario.Name, result.Scenario.Seed, len(result.Records))
+	if len(result.Comparisons) > 0 {
+		fmt.Print(result.Summary)
+		fmt.Printf("wrote %s\n", result.Scenario.Output.Dir)
+		return
+	}
 	for _, rec := range result.Records {
 		fmt.Printf("id=%s worker=%d reused=%d recomputed=%d reason=%s err=%s elapsed_ns=%d\n",
 			rec.RequestID, rec.WorkerID, rec.ReusedTokens, rec.RecomputedTokens, rec.Reason, rec.ErrorCode, rec.ElapsedNs)

@@ -38,6 +38,13 @@ func (a rank) better(b rank) bool {
 // Next recomputes regret after each commit. Worker IDs are sorted so
 // equal completion estimates always prefer the same worker.
 func (p *Planner) Next(batch []*Request, demand map[cache.BlockID]int, now time.Time) *Placement {
+	if p.Name != "" && p.Name != "full" {
+		return p.nextBaseline(batch, now)
+	}
+	return p.nextFull(batch, demand, now)
+}
+
+func (p *Planner) nextFull(batch []*Request, demand map[cache.BlockID]int, now time.Time) *Placement {
 	workers := slices.Sorted(maps.Keys(p.Workers))
 	var best rank
 	for _, r := range batch {

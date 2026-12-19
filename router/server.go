@@ -17,13 +17,15 @@ type Config struct {
 	BlockSize, ReplicaLimit, BatchSize, QueueSize, Retries int
 	Window, Prefill, Decode, Aging                         time.Duration
 	HeartbeatTimeout, AttemptTimeout, RepairTimeout        time.Duration
+	Policy                                                 string
 	Now                                                    func() time.Time
 }
 
 func DefaultConfig() Config {
 	return Config{BlockSize: 32, ReplicaLimit: 4, BatchSize: 32, QueueSize: 512, Retries: 2,
 		Window: 2 * time.Millisecond, Prefill: time.Microsecond, Decode: time.Millisecond, Aging: 100 * time.Millisecond,
-		HeartbeatTimeout: 2 * time.Second, AttemptTimeout: 30 * time.Second, RepairTimeout: 4 * time.Second, Now: time.Now}
+		HeartbeatTimeout: 2 * time.Second, AttemptTimeout: 30 * time.Second, RepairTimeout: 4 * time.Second,
+		Policy: "full", Now: time.Now}
 }
 
 type RouterServerImpl struct {
@@ -50,6 +52,16 @@ func MakeRouterServer(config Config) (*RouterServerImpl, error) {
 		min(config.Aging, config.HeartbeatTimeout, config.AttemptTimeout, config.RepairTimeout) <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid router configuration")
 	}
+	policy, err := scheduler.NormalizePolicy(config.Policy)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	config.Policy = policy
+	if policy != "full" {
+		// Baselines place one request at a time and skip the collection window.
+		config.Window = 0
+		config.BatchSize = 1
+	}
 	var seed [8]byte
 	rand.Read(seed[:])
 	server := &RouterServerImpl{config: config, members: make(map[uint32]*member), jobs: make(map[string]*job),
@@ -57,7 +69,7 @@ func MakeRouterServer(config Config) (*RouterServerImpl, error) {
 		wake: make(chan struct{}, 1), done: make(chan struct{})}
 	server.planner = scheduler.Planner{Workers: make(map[uint32]*scheduler.Worker),
 		Policy: scheduler.Policy{BlockSize: config.BlockSize, ReplicaLimit: config.ReplicaLimit,
-			Prefill: config.Prefill, Decode: config.Decode, Aging: config.Aging}}
+			Prefill: config.Prefill, Decode: config.Decode, Aging: config.Aging, Name: config.Policy}}
 	server.stats.Recoveries = make(map[string]int)
 	go server.schedule()
 	return server, nil

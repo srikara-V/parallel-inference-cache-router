@@ -13,15 +13,19 @@ import (
 
 // Result is one completed scenario run.
 type Result struct {
-	Scenario Scenario
-	Specs    []workload.RequestSpec
-	Records  []client.Record
-	Stats    router.Stats
-	Report   metrics.Report
-	Summary  string
+	Scenario    Scenario
+	Specs       []workload.RequestSpec
+	Records     []client.Record
+	Stats       router.Stats
+	Report      metrics.Report
+	Summary     string
+	Comparisons []CompareResult
 }
 
 func Run(ctx context.Context, scenario Scenario) (Result, error) {
+	if len(scenario.Policies) > 0 {
+		return runCompare(ctx, scenario)
+	}
 	cluster, err := Start(scenario)
 	if err != nil {
 		return Result{}, err

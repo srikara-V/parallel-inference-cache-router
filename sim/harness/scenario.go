@@ -22,6 +22,7 @@ type Scenario struct {
 	Check     CheckFile    `yaml:"check"`
 	Output    OutputFile   `yaml:"output"`
 	Faults    []FaultFile  `yaml:"faults"`
+	Policies  []string     `yaml:"policies"`
 }
 
 type RouterFile struct {
@@ -37,6 +38,7 @@ type RouterFile struct {
 	HeartbeatTimeout Duration `yaml:"heartbeat_timeout"`
 	AttemptTimeout   Duration `yaml:"attempt_timeout"`
 	RepairTimeout    Duration `yaml:"repair_timeout"`
+	Policy           string   `yaml:"policy"`
 }
 
 type WorkersFile struct {

@@ -46,6 +46,9 @@ func (s Scenario) routerConfig() router.Config {
 	if s.Router.RepairTimeout > 0 {
 		cfg.RepairTimeout = s.Router.RepairTimeout.Duration()
 	}
+	if s.Router.Policy != "" {
+		cfg.Policy = s.Router.Policy
+	}
 	return cfg
 }
 
