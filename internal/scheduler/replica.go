@@ -25,10 +25,15 @@ func (p *Planner) candidates(r *Request, workers []uint32, demand int, now time.
 	// A branch can join a shorter ancestor started by a different group.
 	var ancestor int
 	for id, m := range matches {
-		if p.Workers[id].Capacity < total {
+		w := p.Workers[id]
+		if w == nil || w.Capacity < total {
 			continue
 		}
-		ancestor = max(ancestor, m.InFlight, m.Resident)
+		resident := m.Resident
+		if w.Stale {
+			resident = 0
+		}
+		ancestor = max(ancestor, m.InFlight, resident)
 	}
 	if shared == 0 || ancestor > 0 && ancestor < shared {
 		shared = ancestor
@@ -41,17 +46,21 @@ func (p *Planner) candidates(r *Request, workers []uint32, demand int, now time.
 		if w.Capacity < total {
 			continue
 		}
+		resident := m.Resident
+		if w.Stale {
+			resident = 0
+		}
 		queue := max(0, w.busyUntil.Sub(now), w.remainingUntil.Sub(now))
-		cost := queue + time.Duration(len(r.Input.Tokens)-m.Resident*p.BlockSize)*p.Prefill +
+		cost := queue + time.Duration(len(r.Input.Tokens)-resident*p.BlockSize)*p.Prefill +
 			time.Duration(r.Input.OutputTokens)*p.Decode
-		choice := &Placement{Request: r, Worker: w, Queue: queue, Cost: cost, Shared: shared, Hit: m.Resident, Reason: "compute"}
-		if m.Resident > 0 {
+		choice := &Placement{Request: r, Worker: w, Queue: queue, Cost: cost, Shared: shared, Hit: resident, Reason: "compute"}
+		if resident > 0 {
 			choice.Reason = "reuse"
 		}
-		fits := w.fits(r, total)
-		if shared > 0 && max(m.Resident, m.InFlight) >= shared {
+		fits := !w.Stale && w.fits(r, total)
+		if shared > 0 && max(resident, m.InFlight) >= shared {
 			copies = append(copies, choice)
-			if m.InFlight > m.Resident {
+			if m.InFlight > resident {
 				waiting = true
 			} else if fits {
 				available = append(available, choice)

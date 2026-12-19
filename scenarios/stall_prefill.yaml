@@ -1,0 +1,40 @@
+name: stall_prefill
+seed: 15
+time_scale: 1
+
+router:
+  replica_limit: 2
+  attempt_timeout: 5s
+  heartbeat_timeout: 2s
+  window: 2ms
+
+workers:
+  count: 2
+  capacity: 4096
+
+workload:
+  trees: 1
+  prefix_tokens: 256
+  suffix_min: 32
+  suffix_max: 64
+  fan_out: 3
+  depth: 1
+  spawn_delay: 5ms
+  sibling_burst: 2ms
+  tool_call_prob: 0
+  lifetime_min: 4s
+  lifetime_max: 4s
+
+client:
+  timeout: 8s
+  retries: 4
+  retry_backoff: 30ms
+
+faults:
+  - type: stall_prefill
+    worker: 1
+    at: 1ms
+    recover_after: 400ms
+
+output:
+  dir: results/stall_prefill

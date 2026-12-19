@@ -1,0 +1,51 @@
+name: realistic
+seed: 1
+time_scale: 0.05
+
+router:
+  block_size: 32
+  replica_limit: 4
+  batch_size: 64
+  queue_size: 8192
+  window: 2ms
+  heartbeat_timeout: 600s
+  attempt_timeout: 7200s
+  repair_timeout: 600s
+
+workers:
+  count: 4
+  capacity: 131072
+  block_size: 32
+  max_outstanding: 16
+  history: 2000000
+  timeout: 120s
+
+gpu:
+  decode_per_seq: 8ms
+
+workload:
+  trees: 20
+  prefix_tokens: 65536
+  suffix_min: 2048
+  suffix_max: 8192
+  fan_out: 8
+  depth: 2
+  poisson_per_sec: 1
+  sibling_burst: 5ms
+  spawn_delay: 200ms
+  tool_call_prob: 0.3
+  tool_pause: 8s
+  tool_extra_min: 256
+  tool_extra_max: 1024
+  output_min: 16
+  output_max: 64
+  lifetime_min: 20s
+  lifetime_max: 40s
+
+client:
+  timeout: 600s
+  retries: 2
+  retry_backoff: 20ms
+
+output:
+  dir: results/realistic

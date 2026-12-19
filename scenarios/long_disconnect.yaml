@@ -1,0 +1,39 @@
+name: long_disconnect
+seed: 14
+time_scale: 0.05
+
+router:
+  replica_limit: 2
+  repair_timeout: 4s
+  heartbeat_timeout: 2s
+
+workers:
+  count: 2
+  capacity: 4096
+  history: 8
+
+workload:
+  trees: 1
+  prefix_tokens: 128
+  suffix_min: 32
+  suffix_max: 64
+  fan_out: 2
+  depth: 1
+  spawn_delay: 10ms
+  tool_call_prob: 0
+  lifetime_min: 3s
+  lifetime_max: 3s
+
+client:
+  timeout: 8s
+  retries: 3
+
+faults:
+  - type: long_disconnect
+    worker: 1
+    at: 15ms
+    recover_after: 50ms
+    mutations: 16
+
+output:
+  dir: results/long_disconnect

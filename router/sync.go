@@ -69,6 +69,7 @@ func (server *RouterServerImpl) accept(m *member, batch *proto.Batch) (*proto.Ac
 	m.worker.Observe(batch.Load, m.seen)
 	if m.seq >= m.target {
 		m.online = true
+		m.worker.Stale = false
 		server.planner.Workers[m.worker.ID] = m.worker
 	}
 	server.stats.Batches++

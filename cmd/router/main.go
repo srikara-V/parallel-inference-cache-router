@@ -31,6 +31,7 @@ func main() {
 	flag.DurationVar(&config.HeartbeatTimeout, "heartbeat-timeout", config.HeartbeatTimeout, "membership timeout")
 	flag.DurationVar(&config.AttemptTimeout, "attempt-timeout", config.AttemptTimeout, "execution deadline")
 	flag.DurationVar(&config.RepairTimeout, "repair-timeout", config.RepairTimeout, "recovery deadline")
+	flag.StringVar(&config.Policy, "policy", config.Policy, "placement policy: full, prefix-only, least-loaded, round-robin")
 	flag.Parse()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	listener, err := net.Listen("tcp", *address)

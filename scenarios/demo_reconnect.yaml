@@ -1,0 +1,16 @@
+name: demo_reconnect
+seed: 21
+demo: reconnect
+demo_worker: 1
+mutations: 3
+
+router:
+  repair_timeout: 4s
+
+workers:
+  count: 2
+  capacity: 4096
+  history: 256
+
+output:
+  dir: results/demo_reconnect

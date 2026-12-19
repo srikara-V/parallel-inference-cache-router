@@ -102,8 +102,18 @@ func (server *RouterServerImpl) release(a *attempt) {
 	server.signal()
 }
 
-func (server *RouterServerImpl) retry(a *attempt, err error) {
+func (server *RouterServerImpl) abandon(a *attempt) {
+	tokens := len(a.job.request.Input.Tokens)
+	hit := int(a.choice.Hit) * server.config.BlockSize
+	if hit > tokens {
+		hit = tokens
+	}
+	server.stats.AbortedPrefill += uint64(tokens - hit)
 	server.release(a)
+}
+
+func (server *RouterServerImpl) retry(a *attempt, err error) {
+	server.abandon(a)
 	j := a.job
 	if j.ctx.Err() != nil {
 		err = status.FromContextError(j.ctx.Err()).Err()
@@ -113,6 +123,10 @@ func (server *RouterServerImpl) retry(a *attempt, err error) {
 		return
 	}
 	server.stats.Retries++
-	j.retryAt = server.config.Now().Add(time.Duration(j.tries) * 5 * time.Millisecond)
+	delay := server.config.RetryDelay
+	if delay <= 0 {
+		delay = 5 * time.Millisecond
+	}
+	j.retryAt = server.config.Now().Add(time.Duration(j.tries) * delay)
 	server.pending = append(server.pending, j)
 }

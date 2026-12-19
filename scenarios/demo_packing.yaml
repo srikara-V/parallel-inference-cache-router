@@ -1,0 +1,30 @@
+name: demo_packing
+seed: 24
+demo: packing
+time_scale: 1
+
+router:
+  replica_limit: 2
+  batch_size: 8
+  window: 20ms
+  prefill: 1us
+  decode: 1ms
+
+workers:
+  count: 2
+  capacity: 4096
+  max_outstanding: 2
+  limits:
+    1: 1
+    2: 2
+
+gpu:
+  prefill_per_token: 1us
+  decode_per_token: 50ms
+
+client:
+  timeout: 8s
+  retries: 0
+
+output:
+  dir: results/demo_packing

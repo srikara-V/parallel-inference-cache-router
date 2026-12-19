@@ -1,0 +1,37 @@
+name: drop_events
+seed: 13
+time_scale: 0.05
+
+router:
+  replica_limit: 2
+  repair_timeout: 3s
+
+workers:
+  count: 2
+  capacity: 4096
+  history: 256
+
+workload:
+  trees: 1
+  prefix_tokens: 256
+  suffix_min: 64
+  suffix_max: 128
+  fan_out: 3
+  depth: 1
+  spawn_delay: 10ms
+  tool_call_prob: 0
+  lifetime_min: 3s
+  lifetime_max: 3s
+
+client:
+  timeout: 8s
+  retries: 3
+
+faults:
+  - type: drop_events
+    at: 0ms
+    recover_after: 600ms
+    drop_pct: 0.9
+
+output:
+  dir: results/drop_events

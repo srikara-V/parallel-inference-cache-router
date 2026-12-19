@@ -12,6 +12,7 @@ import (
 type Policy struct {
 	BlockSize, ReplicaLimit int
 	Prefill, Decode, Aging  time.Duration
+	Name                    string
 }
 
 type Planner struct {
@@ -19,6 +20,7 @@ type Planner struct {
 	Tree       index.Tree
 	LookupTime time.Duration
 	Workers    map[uint32]*Worker
+	rr         int
 }
 
 type Worker struct {
@@ -28,6 +30,7 @@ type Worker struct {
 	used, count               int
 	refs                      map[cache.BlockID]int
 	busyUntil, remainingUntil time.Time
+	Stale                     bool
 }
 
 type Request struct {

@@ -1,0 +1,38 @@
+name: restart_worker
+seed: 12
+time_scale: 0.05
+
+router:
+  replica_limit: 2
+  heartbeat_timeout: 400ms
+  attempt_timeout: 2s
+
+workers:
+  count: 2
+  capacity: 4096
+
+workload:
+  trees: 1
+  prefix_tokens: 256
+  suffix_min: 32
+  suffix_max: 64
+  fan_out: 3
+  depth: 1
+  spawn_delay: 15ms
+  tool_call_prob: 0
+  lifetime_min: 3s
+  lifetime_max: 3s
+
+client:
+  timeout: 8s
+  retries: 4
+  retry_backoff: 40ms
+
+faults:
+  - type: restart_worker_empty
+    worker: 1
+    at: 20ms
+    recover_after: 200ms
+
+output:
+  dir: results/restart_worker

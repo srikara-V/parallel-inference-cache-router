@@ -1,0 +1,34 @@
+name: demo_cold_burst_kill
+seed: 23
+demo: cold_burst_kill
+demo_worker: 1
+burst: 6
+time_scale: 1
+
+router:
+  replica_limit: 1
+  window: 2ms
+  attempt_timeout: 5s
+  heartbeat_timeout: 400ms
+
+workers:
+  count: 2
+  capacity: 4096
+  max_outstanding: 16
+
+workload:
+  prefix_tokens: 1024
+
+client:
+  timeout: 8s
+  retries: 4
+  retry_backoff: 40ms
+
+faults:
+  - type: kill_worker
+    worker: 1
+    at: 8ms
+    recover_after: 400ms
+
+output:
+  dir: results/demo_cold_burst_kill

@@ -1,5 +1,6 @@
 /Parallel-Agent-KV-Cache-Go.md
 /bin/
+results/
 /coverage*
 *.test
 *.prof
