@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package kv;
+option go_package = "cs426.yale.edu/kv/api/proto";
+
+message Namespace {
+  string model_revision = 1;
+  string cache_config = 2;
+  string domain = 3;
+}
+
+message InferRequest {
+  string request_id = 1;
+  Namespace namespace = 2;
+  repeated uint32 tokens = 3;
+  uint32 output_tokens = 4;
+}
+
+message Identity {
+  uint32 worker_id = 1;
+  uint64 epoch = 2;
+}
+
+message ExecuteRequest {
+  InferRequest request = 1;
+  Identity worker = 2;
+  uint64 attempt_id = 3;
+  uint32 shared_blocks = 4;
+  bytes prefix_id = 5;
+  uint32 expected_blocks = 6;
+}
+
+message Result {
+  Identity worker = 1;
+  uint64 attempt_id = 2;
+  uint32 reused_tokens = 3;
+  uint32 recomputed_tokens = 4;
+  int64 queue_ns = 5;
+  int64 first_token_ns = 6;
+  int64 service_ns = 7;
+  int64 elapsed_ns = 8;
+  string reason = 9;
+  uint32 expected_blocks = 10;
+  string request_id = 11;
+  uint64 sequence = 12;
+}
+
+message Registration {
+  Identity worker = 1;
+  string address = 2;
+  uint32 capacity = 3;
+  uint32 block_size = 4;
+  uint64 sequence = 5;
+  uint32 max_outstanding = 6;
+}
+
+message Record {
+  bytes namespace_id = 1;
+  bytes parent = 2;
+  bytes id = 3;
+  uint32 depth = 4;
+}
+
+enum Operation {
+  INSERT = 0;
+  EVICT = 1;
+  RESET = 2;
+  READY = 3;
+}
+
+message Event {
+  uint64 sequence = 1;
+  Operation operation = 2;
+  repeated Record records = 3;
+  uint64 attempt_id = 4;
+  bytes prefix_id = 5;
+  int64 created_ns = 6;
+}
+
+message Load {
+  uint32 queue_depth = 1;
+  int64 remaining_ns = 2;
+  uint32 free_blocks = 3;
+  uint32 active = 4;
+  uint32 reclaimable = 5;
+}
+
+message Batch {
+  Identity worker = 1;
+  uint64 first = 2;
+  uint64 last = 3;
+  repeated Event events = 4;
+  Load load = 5;
+  uint64 session = 6;
+}
+
+message Ack {
+  uint64 sequence = 1;
+  uint64 session = 2;
+  repeated bytes interests = 3;
+}
+
+message Interval {
+  Identity worker = 1;
+  uint64 first = 2;
+  uint64 last = 3;
+}
+
+message History {
+  repeated Event events = 1;
+  bool expired = 2;
+}
+
+message Snapshot {
+  Identity worker = 1;
+  uint64 snapshot_id = 2;
+  uint64 sequence = 3;
+  bytes root = 4;
+  repeated bytes ranges = 5;
+}
+
+message Query {
+  Identity worker = 1;
+  uint64 snapshot_id = 2;
+  int32 bucket = 3; // -1 enumerates the entire snapshot
+  uint32 offset = 4;
+}
+
+message Page {
+  repeated Record records = 1;
+  uint32 next = 2;
+}
+
+message Empty {}
+
+service Router {
+  rpc Infer(InferRequest) returns (Result);
+  rpc Register(Registration) returns (Ack);
+  rpc Sync(stream Batch) returns (stream Ack);
+}
+
+service Worker {
+  rpc Execute(ExecuteRequest) returns (Result);
+  rpc Replay(Interval) returns (History);
+  rpc BeginSnapshot(Identity) returns (Snapshot);
+  rpc ReadRange(Query) returns (Page);
+  rpc EndSnapshot(Query) returns (Empty);
+}
