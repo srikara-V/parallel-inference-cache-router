@@ -7,3 +7,4 @@ compile:
 
 build:
 	go build -o bin/router ./cmd/router
+	go build -o bin/worker ./cmd/worker
