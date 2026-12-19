@@ -30,6 +30,7 @@ type Worker struct {
 	used, count               int
 	refs                      map[cache.BlockID]int
 	busyUntil, remainingUntil time.Time
+	Stale                     bool
 }
 
 type Request struct {

@@ -25,12 +25,12 @@ func TestCollectDuplicatePrefillAndHitRate(t *testing.T) {
 		{RequestID: "a", TreeID: "t", SubmitTime: now.Add(time.Millisecond), FinishTime: now.Add(12 * time.Millisecond), ReusedTokens: 4, RecomputedTokens: 2, ElapsedNs: 20},
 		{RequestID: "b", TreeID: "t", SubmitTime: now.Add(2 * time.Millisecond), FinishTime: now.Add(20 * time.Millisecond), ReusedTokens: 0, RecomputedTokens: 5, ElapsedNs: 30},
 	}
-	report := metrics.Collect("basic", 1, specs, records, router.Stats{Joins: 1, Replicas: 1, Events: 8, Batches: 3, Recoveries: map[string]int{}})
+	report := metrics.Collect("basic", 1, specs, records, router.Stats{Joins: 1, Replicas: 1, Events: 8, Batches: 3, AbortedPrefill: 4, Recoveries: map[string]int{}})
 	if report.UniqueTokens != 7 {
 		t.Fatalf("unique=%d", report.UniqueTokens)
 	}
-	if report.PrefillTokens != 11 || report.DuplicatePrefill != 4 {
-		t.Fatalf("prefill=%d duplicate=%d", report.PrefillTokens, report.DuplicatePrefill)
+	if report.PrefillTokens != 11 || report.DuplicatePrefill != 4 || report.AbortedPrefill != 4 {
+		t.Fatalf("prefill=%d duplicate=%d aborted=%d", report.PrefillTokens, report.DuplicatePrefill, report.AbortedPrefill)
 	}
 	if report.HitRate != 1.0/3.0 {
 		t.Fatalf("hit_rate=%f", report.HitRate)

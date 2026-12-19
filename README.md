@@ -54,7 +54,8 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 | `compare.yaml` | Same seed and workload on every placement policy |
 | `demo_reconnect.yaml` | Disconnect, mutate, reconnect; replay converges |
 | `demo_reconnect_expired.yaml` | Same demo after replay history expires |
-| `demo_cold_burst.yaml` | Cold burst, approved replicas only, waiters resume after a kill |
+| `demo_cold_burst.yaml` | Cold burst with one approved prefill; siblings join that reservation |
+| `demo_cold_burst_kill.yaml` | Same burst; kill the holder mid-prefill and resume on the survivor |
 | `demo_packing.yaml` | Section 6 A/B/C placement: B keeps GPU 1, A and C move |
 
 ## Metrics
@@ -65,6 +66,7 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 | `prefill_tokens` | Tokens recomputed across completed requests |
 | `unique_tokens` | Distinct prompt tokens in each tree, counted once |
 | `duplicate_prefill` | Recomputed tokens beyond the unique tree tokens |
+| `aborted_prefill` | Tokens from attempts abandoned after a failure or cancel |
 | `reused_tokens` | Tokens served from a worker cache |
 | `hit_rate` | Fraction of completed requests with any reuse |
 | `token_hit_rate` | Reused tokens divided by reused plus recomputed tokens |

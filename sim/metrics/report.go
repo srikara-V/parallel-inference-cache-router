@@ -17,6 +17,7 @@ type Report struct {
 	Failed           int            `json:"failed"`
 	PrefillTokens    uint64         `json:"prefill_tokens"`
 	DuplicatePrefill uint64         `json:"duplicate_prefill"`
+	AbortedPrefill   uint64         `json:"aborted_prefill"`
 	UniqueTokens     uint64         `json:"unique_tokens"`
 	ReusedTokens     uint64         `json:"reused_tokens"`
 	HitRate          float64        `json:"hit_rate"`

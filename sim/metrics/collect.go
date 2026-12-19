@@ -42,6 +42,7 @@ func Collect(scenario string, seed int64, specs []workload.RequestSpec, records 
 		Failed:           failed,
 		PrefillTokens:    recomputed,
 		DuplicatePrefill: dup,
+		AbortedPrefill:   stats.AbortedPrefill,
 		UniqueTokens:     unique,
 		ReusedTokens:     reused,
 		HitRate:          hitRate(hits, completed),

@@ -8,7 +8,7 @@ import (
 	"cs426.yale.edu/kv/sim/workload"
 )
 
-func checkDemo(scenario Scenario, specs []workload.RequestSpec, records []client.Record, stats router.Stats) error {
+func checkDemo(scenario Scenario, specs []workload.RequestSpec, records []client.Record, stats router.Stats, placements []Placement) error {
 	for _, rec := range records {
 		if rec.ErrorCode != "" {
 			return fmt.Errorf("%s failed: %s", rec.RequestID, rec.Error)
@@ -24,37 +24,65 @@ func checkDemo(scenario Scenario, specs []workload.RequestSpec, records []client
 			return fmt.Errorf("expected merkle/snapshot repair, got %v", stats.Recoveries)
 		}
 	case "cold_burst":
-		return checkColdBurst(scenario, records, stats)
+		return checkColdBurst(records, placements)
+	case "cold_burst_kill":
+		return checkColdBurstKill(scenario, records, stats, placements)
 	case "packing":
 		return checkPacking(records)
 	}
 	return nil
 }
 
-func checkColdBurst(scenario Scenario, records []client.Record, stats router.Stats) error {
-	prefix := scenario.Workload.PrefixTokens
-	if prefix == 0 {
-		prefix = 1024
-	}
-	aligned := (prefix / scenario.routerConfig().BlockSize) * scenario.routerConfig().BlockSize
-	cold, onSurvivor := 0, 0
-	for _, rec := range records {
-		if int(rec.ReusedTokens) < aligned && int(rec.RecomputedTokens) >= aligned {
+func checkColdBurst(records []client.Record, placements []Placement) error {
+	cold, joins := 0, 0
+	for _, place := range placements {
+		if place.Reason == "compute" || place.Reason == "replicate" {
 			cold++
+			continue
 		}
-		if rec.WorkerID != scenario.DemoWorker {
-			onSurvivor++
+		if place.Reason != "wait_then_reuse" {
+			return fmt.Errorf("%s placement reason=%s, want wait_then_reuse", place.Request, place.Reason)
 		}
+		joins++
 	}
-	limit := scenario.routerConfig().ReplicaLimit + 1 // killed holder may force one replacement copy
-	if cold < 1 || cold > limit {
-		return fmt.Errorf("cold prefills=%d, want 1..%d", cold, limit)
+	if cold != 1 {
+		return fmt.Errorf("cold prefills=%d, want 1", cold)
 	}
-	if onSurvivor == 0 {
-		return fmt.Errorf("expected waiters to resume on a surviving worker")
+	if joins != len(records)-1 {
+		return fmt.Errorf("joins=%d, want %d", joins, len(records)-1)
+	}
+	return nil
+}
+
+func checkColdBurstKill(scenario Scenario, records []client.Record, stats router.Stats, placements []Placement) error {
+	dead := scenario.DemoWorker
+	first, replacement := 0, 0
+	for _, place := range placements {
+		if place.Reason != "compute" && place.Reason != "replicate" {
+			continue
+		}
+		if place.Worker == dead {
+			first++
+			continue
+		}
+		replacement++
+	}
+	if first != 1 {
+		return fmt.Errorf("cold prefills on worker %d=%d, want 1", dead, first)
+	}
+	if replacement != 1 {
+		return fmt.Errorf("replacement prefills=%d, want 1", replacement)
+	}
+	for _, rec := range records {
+		if rec.WorkerID == dead {
+			return fmt.Errorf("%s finished on killed worker %d", rec.RequestID, dead)
+		}
 	}
 	if stats.Retries == 0 && stats.Expired == 0 {
-		return fmt.Errorf("expected retries after killing the waiter worker")
+		return fmt.Errorf("expected retries after killing the reservation holder")
+	}
+	if stats.AbortedPrefill == 0 {
+		return fmt.Errorf("expected aborted prefill after the holder died")
 	}
 	return nil
 }

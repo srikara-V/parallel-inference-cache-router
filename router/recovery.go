@@ -22,8 +22,9 @@ func (server *RouterServerImpl) catchUp(ctx context.Context, m *member, cut uint
 		server.mu.Unlock()
 		return nil
 	}
-	// Keep active attempts, but exclude stale hints from new placements.
-	delete(server.planner.Workers, m.worker.ID)
+	// Keep the worker visible so in-flight reservations still suppress duplicates,
+	// but mark hints stale so new placements skip this worker until repair finishes.
+	m.worker.Stale = true
 	server.mu.Unlock()
 
 	ctx, cancel := context.WithTimeout(ctx, server.config.RepairTimeout)

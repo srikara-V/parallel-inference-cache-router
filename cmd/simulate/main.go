@@ -35,6 +35,9 @@ func printResult(result harness.Result) {
 		fmt.Printf("id=%s worker=%d reused=%d recomputed=%d reason=%s err=%s elapsed_ns=%d\n",
 			rec.RequestID, rec.WorkerID, rec.ReusedTokens, rec.RecomputedTokens, rec.Reason, rec.ErrorCode, rec.ElapsedNs)
 	}
+	for _, place := range result.Placements {
+		fmt.Printf("placement request=%s worker=%d reason=%s\n", place.Request, place.Worker, place.Reason)
+	}
 	fmt.Print(result.Summary)
 	fmt.Printf("wrote %s\n", result.Scenario.Output.Dir)
 }

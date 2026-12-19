@@ -1,7 +1,6 @@
 name: demo_cold_burst
 seed: 23
 demo: cold_burst
-demo_worker: 1
 burst: 6
 time_scale: 1
 
@@ -28,12 +27,6 @@ client:
   timeout: 8s
   retries: 4
   retry_backoff: 40ms
-
-faults:
-  - type: kill_worker
-    worker: 1
-    at: 8ms
-    recover_after: 400ms
 
 output:
   dir: results/demo_cold_burst

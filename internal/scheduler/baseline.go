@@ -75,7 +75,7 @@ func (p *Planner) pickPrefix(r *Request, workers []uint32, matches map[uint32]in
 	var choice *Placement
 	for _, id := range workers {
 		w := p.Workers[id]
-		if w.Capacity < total || !w.fits(r, total) {
+		if w.Stale || w.Capacity < total || !w.fits(r, total) {
 			continue
 		}
 		hit := matches[id].Resident
@@ -92,7 +92,7 @@ func (p *Planner) pickLeastLoaded(r *Request, workers []uint32, matches map[uint
 	var choice *Placement
 	for _, id := range workers {
 		w := p.Workers[id]
-		if w.Capacity < total || !w.fits(r, total) {
+		if w.Stale || w.Capacity < total || !w.fits(r, total) {
 			continue
 		}
 		if choice == nil || w.count < bestLoad {
@@ -111,7 +111,7 @@ func (p *Planner) pickRoundRobin(r *Request, workers []uint32, matches map[uint3
 	for i := 0; i < len(workers); i++ {
 		id := workers[(start+i)%len(workers)]
 		w := p.Workers[id]
-		if w.Capacity < total || !w.fits(r, total) {
+		if w.Stale || w.Capacity < total || !w.fits(r, total) {
 			continue
 		}
 		p.rr = (start + i + 1) % len(workers)

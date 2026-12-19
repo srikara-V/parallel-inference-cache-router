@@ -92,7 +92,7 @@ func (server *RouterServerImpl) Shutdown() {
 		close(server.done)
 	}
 	for _, a := range server.active {
-		server.release(a)
+		server.abandon(a)
 	}
 	for _, j := range server.jobs {
 		server.finish(j, nil, status.Error(codes.Unavailable, "router stopped"))

@@ -17,7 +17,7 @@ type Stats struct {
 	Pending, Active, Workers                          int
 	Executions, Replicas, Joins, Expired, Retries     int
 	Hits, StalePredictions, Evictions                 int
-	ReusedTokens, RecomputedTokens                    uint64
+	ReusedTokens, RecomputedTokens, AbortedPrefill    uint64
 	PlanningNs, EventLagNs, RecoveryNs, RecoveryBytes int64
 	Batches, Events, RecoveryRPCs                     int
 	Recoveries                                        map[string]int

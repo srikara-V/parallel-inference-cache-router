@@ -35,12 +35,12 @@ func Write(dir string, report Report, records []client.Record) (string, error) {
 func Summary(report Report) string {
 	return fmt.Sprintf(
 		"scenario=%s seed=%d completed=%d/%d failed=%d\n"+
-			"prefill_tokens=%d duplicate_prefill=%d unique_tokens=%d reused_tokens=%d\n"+
+			"prefill_tokens=%d duplicate_prefill=%d aborted_prefill=%d unique_tokens=%d reused_tokens=%d\n"+
 			"hit_rate=%.3f token_hit_rate=%.3f p50_ns=%d p95_ns=%d p99_ns=%d\n"+
 			"joins=%d replicas=%d events=%d batches=%d recoveries=%v recovery_ns=%d recovery_rpcs=%d\n"+
 			"trees=%d\n",
 		report.Scenario, report.Seed, report.Completed, report.Requests, report.Failed,
-		report.PrefillTokens, report.DuplicatePrefill, report.UniqueTokens, report.ReusedTokens,
+		report.PrefillTokens, report.DuplicatePrefill, report.AbortedPrefill, report.UniqueTokens, report.ReusedTokens,
 		report.HitRate, report.TokenHitRate, report.P50Ns, report.P95Ns, report.P99Ns,
 		report.Joins, report.Replicas, report.Events, report.Batches, report.Recoveries, report.RecoveryNs, report.RecoveryRPCs,
 		len(report.Trees),

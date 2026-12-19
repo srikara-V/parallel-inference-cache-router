@@ -20,6 +20,7 @@ type Result struct {
 	Report      metrics.Report
 	Summary     string
 	Comparisons []CompareResult
+	Placements  []Placement
 }
 
 func Run(ctx context.Context, scenario Scenario) (Result, error) {

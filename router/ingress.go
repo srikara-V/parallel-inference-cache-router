@@ -39,7 +39,7 @@ func (server *RouterServerImpl) Infer(ctx context.Context, input *proto.InferReq
 		defer server.mu.Unlock()
 		if server.jobs[input.RequestId] == j {
 			if j.attempt != nil {
-				server.release(j.attempt)
+				server.abandon(j.attempt)
 			}
 			server.finish(j, nil, status.FromContextError(ctx.Err()).Err())
 			server.signal()
