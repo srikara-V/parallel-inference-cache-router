@@ -30,9 +30,8 @@ func printResult(result harness.Result) {
 		fmt.Printf("id=%s worker=%d reused=%d recomputed=%d reason=%s err=%s elapsed_ns=%d\n",
 			rec.RequestID, rec.WorkerID, rec.ReusedTokens, rec.RecomputedTokens, rec.Reason, rec.ErrorCode, rec.ElapsedNs)
 	}
-	stats := result.Stats
-	fmt.Printf("stats completed=%d hits=%d replicas=%d reused=%d recomputed=%d workers=%d\n",
-		stats.Completed, stats.Hits, stats.Replicas, stats.ReusedTokens, stats.RecomputedTokens, stats.Workers)
+	fmt.Print(result.Summary)
+	fmt.Printf("wrote %s\n", result.Scenario.Output.Dir)
 }
 
 func fatal(err error) {

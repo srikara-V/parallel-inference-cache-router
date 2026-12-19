@@ -39,3 +39,6 @@ client:
 
 check:
   min_sibling_reuse: 2048
+
+output:
+  dir: results/basic

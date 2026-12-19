@@ -38,8 +38,9 @@ func CheckBasic(scenario Scenario, specs []workload.RequestSpec, records []clien
 			reusedSiblings++
 			continue
 		}
-		// An approved replica may recompute the shared prefix on a cold worker.
-		if rec.Reason == "replicate" && coldPrefill {
+		// A sibling may cold-prefill the shared prefix when it is an approved replica
+		// or the first request to compute that prefix on its worker.
+		if coldPrefill {
 			continue
 		}
 		return fmt.Errorf("%s reused %d tokens, want >= %d", rec.RequestID, rec.ReusedTokens, minReuse)

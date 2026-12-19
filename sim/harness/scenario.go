@@ -20,6 +20,8 @@ type Scenario struct {
 	Workload  WorkloadFile `yaml:"workload"`
 	Client    ClientFile   `yaml:"client"`
 	Check     CheckFile    `yaml:"check"`
+	Output    OutputFile   `yaml:"output"`
+	Faults    []FaultFile  `yaml:"faults"`
 }
 
 type RouterFile struct {
@@ -77,6 +79,19 @@ type CheckFile struct {
 	MinSiblingReuse int `yaml:"min_sibling_reuse"`
 }
 
+type OutputFile struct {
+	Dir string `yaml:"dir"`
+}
+
+type FaultFile struct {
+	Type         string   `yaml:"type"`
+	Worker       uint32   `yaml:"worker"`
+	At           Duration `yaml:"at"`
+	RecoverAfter Duration `yaml:"recover_after"`
+	DropPct      float64  `yaml:"drop_pct"`
+	Mutations    int      `yaml:"mutations"`
+}
+
 func Load(path string) (Scenario, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -102,6 +117,12 @@ func (s *Scenario) applyDefaults() {
 	}
 	if s.GPU.TimeScale == 0 {
 		s.GPU.TimeScale = 0.001
+	}
+	if s.Output.Dir == "" {
+		s.Output.Dir = "results/" + s.Name
+		if s.Name == "" {
+			s.Output.Dir = "results/run"
+		}
 	}
 }
 

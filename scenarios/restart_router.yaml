@@ -1,0 +1,41 @@
+name: restart_router
+seed: 16
+time_scale: 0.05
+
+router:
+  replica_limit: 2
+  heartbeat_timeout: 800ms
+  attempt_timeout: 3s
+
+workers:
+  count: 2
+  capacity: 4096
+  heartbeat: 100ms
+
+gpu:
+  time_scale: 0.01
+
+workload:
+  trees: 1
+  prefix_tokens: 256
+  suffix_min: 32
+  suffix_max: 64
+  fan_out: 3
+  depth: 1
+  spawn_delay: 15ms
+  tool_call_prob: 0
+  lifetime_min: 4s
+  lifetime_max: 4s
+
+client:
+  timeout: 8s
+  retries: 6
+  retry_backoff: 80ms
+
+faults:
+  - type: restart_router
+    at: 25ms
+    recover_after: 300ms
+
+output:
+  dir: results/restart_router

@@ -6,6 +6,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"cs426.yale.edu/kv/api/proto"
@@ -17,25 +19,31 @@ import (
 )
 
 // Cluster is an in-process router plus workers so tests can read Stats()
-// and later inject faults against live servers.
+// and inject faults against live servers.
 type Cluster struct {
 	Scenario Scenario
 	Router   *router.RouterServerImpl
 	Stats    func() router.Stats
 
+	mu           sync.Mutex
 	routerAddr   string
 	routerServer *grpc.Server
 	workers      []*liveWorker
 	dir          string
+	drop         atomic.Bool
+	dropPct      float64
 }
 
 type liveWorker struct {
-	id     uint32
-	impl   *worker.WorkerServerImpl
-	sim    *gpu.Simulator
-	server *grpc.Server
-	cancel context.CancelFunc
-	conn   *grpc.ClientConn
+	id        uint32
+	addr      string
+	epochFile string
+	epoch     uint64
+	impl      *worker.WorkerServerImpl
+	sim       *gpu.Simulator
+	server    *grpc.Server
+	cancel    context.CancelFunc
+	conn      *grpc.ClientConn
 }
 
 func Start(scenario Scenario) (*Cluster, error) {
@@ -43,7 +51,7 @@ func Start(scenario Scenario) (*Cluster, error) {
 	if err != nil {
 		return nil, err
 	}
-	cluster := &Cluster{Scenario: scenario, dir: dir}
+	cluster := &Cluster{Scenario: scenario, dir: dir, dropPct: 0.4}
 	if err := cluster.startRouter(); err != nil {
 		cluster.Close()
 		return nil, err
@@ -72,7 +80,11 @@ func (c *Cluster) Dial() (*grpc.ClientConn, proto.RouterClient, error) {
 }
 
 func (c *Cluster) startRouter() error {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	addr := c.routerAddr
+	if addr == "" {
+		addr = "127.0.0.1:0"
+	}
+	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
@@ -92,12 +104,18 @@ func (c *Cluster) startRouter() error {
 }
 
 func (c *Cluster) startWorker(id uint32) error {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listen := "127.0.0.1:0"
+	epochFile := filepath.Join(c.dir, fmt.Sprintf("worker%d.epoch", id))
+	if existing := c.worker(id); existing != nil && existing.addr != "" {
+		listen = existing.addr
+		epochFile = existing.epochFile
+	}
+	listener, err := net.Listen("tcp", listen)
 	if err != nil {
 		return err
 	}
 	addr := listener.Addr().String()
-	cfg := c.Scenario.workerConfig(id, addr, filepath.Join(c.dir, fmt.Sprintf("worker%d.epoch", id)))
+	cfg := c.Scenario.workerConfig(id, addr, epochFile)
 	sim := gpu.New(c.Scenario.gpuConfig())
 	impl, err := worker.MakeWorkerServer(cfg, sim.Executor())
 	if err != nil {
@@ -109,41 +127,31 @@ func (c *Cluster) startWorker(id uint32) error {
 	proto.RegisterWorkerServer(server, impl)
 	go server.Serve(listener)
 
-	conn, err := grpc.NewClient(c.routerAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(c.routerAddr, grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithChainStreamInterceptor(c.dropInterceptor()))
 	if err != nil {
 		server.Stop()
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	go impl.RunSync(ctx, proto.NewRouterClient(conn))
-	c.workers = append(c.workers, &liveWorker{id: id, impl: impl, sim: sim, server: server, cancel: cancel, conn: conn})
+	epoch, _ := readEpoch(epochFile)
+	live := &liveWorker{id: id, addr: addr, epochFile: epochFile, epoch: epoch, impl: impl, sim: sim, server: server, cancel: cancel, conn: conn}
+	c.replaceWorker(live)
 	return nil
 }
 
 func (c *Cluster) waitOnline(want int) error {
 	deadline := time.Now().Add(c.Scenario.waitOnline())
 	for time.Now().Before(deadline) {
-		if c.Router.Stats().Workers >= want {
+		if c.Router != nil && c.Router.Stats().Workers >= want {
 			return nil
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	return fmt.Errorf("wanted %d online workers, got %d", want, c.Router.Stats().Workers)
-}
-
-func (c *Cluster) Close() {
-	for _, w := range c.workers {
-		w.cancel()
-		w.server.Stop()
-		w.conn.Close()
-	}
+	got := 0
 	if c.Router != nil {
-		c.Router.Shutdown()
+		got = c.Router.Stats().Workers
 	}
-	if c.routerServer != nil {
-		c.routerServer.Stop()
-	}
-	if c.dir != "" {
-		os.RemoveAll(c.dir)
-	}
+	return fmt.Errorf("wanted %d online workers, got %d", want, got)
 }
