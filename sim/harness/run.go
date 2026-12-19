@@ -26,6 +26,9 @@ func Run(ctx context.Context, scenario Scenario) (Result, error) {
 	if len(scenario.Policies) > 0 {
 		return runCompare(ctx, scenario)
 	}
+	if scenario.Demo != "" {
+		return runDemo(ctx, scenario)
+	}
 	cluster, err := Start(scenario)
 	if err != nil {
 		return Result{}, err

@@ -68,6 +68,9 @@ func (s Scenario) workerConfig(id uint32, addr, epoch string) worker.Config {
 	if s.Workers.MaxOutstanding > 0 {
 		cfg.MaxOutstanding = s.Workers.MaxOutstanding
 	}
+	if limit := s.Workers.Limits[id]; limit > 0 {
+		cfg.MaxOutstanding = limit
+	}
 	if s.Workers.History > 0 {
 		cfg.History = s.Workers.History
 	}

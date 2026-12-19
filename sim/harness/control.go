@@ -66,7 +66,7 @@ func (c *Cluster) ReconnectWorker(id uint32) error {
 	if err := c.waitOnline(1); err != nil {
 		return err
 	}
-	return c.waitRepair("merkle", "snapshot")
+	return c.waitRepair("replay", "merkle", "snapshot")
 }
 
 func (c *Cluster) StallWorker(id uint32, on bool) error {

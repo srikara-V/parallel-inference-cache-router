@@ -11,18 +11,22 @@ import (
 
 // Scenario is the single config that controls a simulate run. Seed drives every RNG.
 type Scenario struct {
-	Name      string       `yaml:"name"`
-	Seed      int64        `yaml:"seed"`
-	TimeScale float64      `yaml:"time_scale"`
-	Router    RouterFile   `yaml:"router"`
-	Workers   WorkersFile  `yaml:"workers"`
-	GPU       GPUFile      `yaml:"gpu"`
-	Workload  WorkloadFile `yaml:"workload"`
-	Client    ClientFile   `yaml:"client"`
-	Check     CheckFile    `yaml:"check"`
-	Output    OutputFile   `yaml:"output"`
-	Faults    []FaultFile  `yaml:"faults"`
-	Policies  []string     `yaml:"policies"`
+	Name       string       `yaml:"name"`
+	Seed       int64        `yaml:"seed"`
+	TimeScale  float64      `yaml:"time_scale"`
+	Router     RouterFile   `yaml:"router"`
+	Workers    WorkersFile  `yaml:"workers"`
+	GPU        GPUFile      `yaml:"gpu"`
+	Workload   WorkloadFile `yaml:"workload"`
+	Client     ClientFile   `yaml:"client"`
+	Check      CheckFile    `yaml:"check"`
+	Output     OutputFile   `yaml:"output"`
+	Faults     []FaultFile  `yaml:"faults"`
+	Policies   []string     `yaml:"policies"`
+	Demo       string       `yaml:"demo"`
+	DemoWorker uint32       `yaml:"demo_worker"`
+	Mutations  int          `yaml:"mutations"`
+	Burst      int          `yaml:"burst"`
 }
 
 type RouterFile struct {
@@ -42,12 +46,13 @@ type RouterFile struct {
 }
 
 type WorkersFile struct {
-	Count          int      `yaml:"count"`
-	Capacity       int      `yaml:"capacity"`
-	BlockSize      int      `yaml:"block_size"`
-	MaxOutstanding int      `yaml:"max_outstanding"`
-	History        int      `yaml:"history"`
-	Heartbeat      Duration `yaml:"heartbeat"`
+	Count          int            `yaml:"count"`
+	Capacity       int            `yaml:"capacity"`
+	BlockSize      int            `yaml:"block_size"`
+	MaxOutstanding int            `yaml:"max_outstanding"`
+	Limits         map[uint32]int `yaml:"limits"`
+	History        int            `yaml:"history"`
+	Heartbeat      Duration       `yaml:"heartbeat"`
 }
 
 type GPUFile struct {
@@ -116,6 +121,15 @@ func (s *Scenario) applyDefaults() {
 	}
 	if s.Workers.Count == 0 {
 		s.Workers.Count = 2
+	}
+	if s.DemoWorker == 0 {
+		s.DemoWorker = 1
+	}
+	if s.Mutations == 0 {
+		s.Mutations = 4
+	}
+	if s.Burst == 0 {
+		s.Burst = 6
 	}
 	if s.GPU.TimeScale == 0 {
 		s.GPU.TimeScale = 0.001

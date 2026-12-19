@@ -1,0 +1,91 @@
+# Parallel inference cache router
+
+Prefix-aware KV-cache router for branching agent inference. One scenario YAML
+controls the cluster, workload, faults, and output. One seed controls every RNG.
+
+## Run
+
+```bash
+go run ./cmd/simulate -config scenarios/basic.yaml
+go test -race ./...
+```
+
+Each run writes `results/<scenario>/` with `summary.json`, `summary.txt`,
+`requests.csv`, and `trees.csv`.
+
+Standalone processes:
+
+```bash
+go run ./cmd/router -listen 127.0.0.1:50051 -policy full
+go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch-file /tmp/worker1.epoch
+```
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `router/` | Directory, packing scheduler, reservations, replication, recovery |
+| `worker/` | Local KV cache, Execute/Replay/snapshot, event stream |
+| `internal/cache` | Block IDs, leases, eviction |
+| `internal/index` | Compressed prefix tree |
+| `internal/scheduler` | Placement policies: `full`, `prefix-only`, `least-loaded`, `round-robin` |
+| `internal/syncer` | Event log, Merkle repair, snapshots |
+| `internal/cluster` | Worker epoch files |
+| `sim/gpu` | Simulated prefill/decode executor |
+| `sim/workload` | Seeded agent trees and simultaneous bursts |
+| `sim/client` | Timed Infer calls and retries with the same request ID |
+| `sim/harness` | In-process cluster, scenario loader, demo checks |
+| `sim/faults` | Kill, restart, drop events, disconnect, stall, router restart |
+| `sim/metrics` | Prefill, reuse, latency, and recovery reports |
+| `cmd/simulate` | Runs one scenario file |
+| `cmd/router`, `cmd/worker` | Process binaries |
+
+## Scenarios
+
+| File | What it shows |
+|---|---|
+| `basic.yaml` | Sibling reuse of a shared prefix |
+| `kill_worker.yaml` | Worker death and revive |
+| `restart_worker.yaml` | Empty restart with a new epoch |
+| `drop_events.yaml` | Replay after dropped cache events |
+| `long_disconnect.yaml` | Merkle/snapshot repair after a long disconnect |
+| `stall_prefill.yaml` | Stalled prefill expires and retries elsewhere |
+| `restart_router.yaml` | Router rebind; clients retry the same IDs |
+| `compare.yaml` | Same seed and workload on every placement policy |
+| `demo_reconnect.yaml` | Disconnect, mutate, reconnect; replay converges |
+| `demo_reconnect_expired.yaml` | Same demo after replay history expires |
+| `demo_cold_burst.yaml` | Cold burst, approved replicas only, waiters resume after a kill |
+| `demo_packing.yaml` | Section 6 A/B/C placement: B keeps GPU 1, A and C move |
+
+## Metrics
+
+| Metric | Meaning |
+|---|---|
+| `completed` / `failed` | Finished requests versus errors |
+| `prefill_tokens` | Tokens recomputed across completed requests |
+| `unique_tokens` | Distinct prompt tokens in each tree, counted once |
+| `duplicate_prefill` | Recomputed tokens beyond the unique tree tokens |
+| `reused_tokens` | Tokens served from a worker cache |
+| `hit_rate` | Fraction of completed requests with any reuse |
+| `token_hit_rate` | Reused tokens divided by reused plus recomputed tokens |
+| `p50_ns` / `p95_ns` / `p99_ns` | Client elapsed-time percentiles |
+| `joins` | Requests that waited for an in-flight prefix and then reused it |
+| `replicas` | Extra copies approved for a shared prefix |
+| `events` / `batches` | Cache events and sync batches seen by the router |
+| `recoveries` | Repair counts by mode: `replay`, `merkle`, `snapshot` |
+| `recovery_ns` / `recovery_rpcs` | Repair time and RPCs |
+| tree `makespan_ns` | Time from a tree's first submit to its last finish |
+
+## Router and worker changes
+
+`worker/` is unchanged.
+
+`router/server.go`:
+
+- Added `Config.Policy` with default `"full"`.
+- Unknown policies are rejected.
+- Baseline policies (`prefix-only`, `least-loaded`, `round-robin`) place one
+  request at a time and skip the collection window.
+
+`cmd/router/main.go` gained a `-policy` flag so the same switch is available
+outside the simulator.

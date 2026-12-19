@@ -1,0 +1,19 @@
+name: demo_reconnect_expired
+seed: 22
+demo: reconnect_expired
+demo_worker: 1
+mutations: 20
+
+router:
+  repair_timeout: 4s
+
+workers:
+  count: 2
+  capacity: 4096
+  history: 4
+
+gpu:
+  time_scale: 0
+
+output:
+  dir: results/demo_reconnect_expired
