@@ -21,7 +21,6 @@ workers:
 gpu:
   prefill_per_token: 1us
   decode_per_token: 50ms
-  time_scale: 1
 
 client:
   timeout: 8s

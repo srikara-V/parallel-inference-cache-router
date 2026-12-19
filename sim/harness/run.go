@@ -86,8 +86,8 @@ func scheduleFaults(scenario Scenario) ([]faults.Scheduled, error) {
 	var items []faults.Scheduled
 	for _, file := range scenario.Faults {
 		spec := faults.Spec{
-			Type: file.Type, Worker: file.Worker, At: file.At.Duration(),
-			RecoverAfter: file.RecoverAfter.Duration(), DropPct: file.DropPct, Mutations: file.Mutations,
+			Type: file.Type, Worker: file.Worker, At: scenario.faultAt(file.At),
+			RecoverAfter: scenario.faultAt(file.RecoverAfter), DropPct: file.DropPct, Mutations: file.Mutations,
 		}
 		fault, err := faults.New(spec)
 		if err != nil {

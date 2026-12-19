@@ -20,11 +20,6 @@ workers:
   block_size: 32
   max_outstanding: 16
 
-gpu:
-  prefill_per_token: 1us
-  decode_per_token: 1ms
-  time_scale: 0.001
-
 workload:
   trees: 1
   prefix_tokens: 2048

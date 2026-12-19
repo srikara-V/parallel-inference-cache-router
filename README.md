@@ -2,6 +2,11 @@
 
 Prefix-aware KV-cache router for branching agent inference. One scenario YAML
 controls the cluster, workload, faults, and output. One seed controls every RNG.
+`time_scale` multiplies every simulated duration: GPU prefill/decode, router
+window/aging/timeouts and Prefill/Decode estimates, worker flush/heartbeat,
+arrivals, and fault delays. Client timeouts stay in wall-clock time so retries
+can cover real reconnects. At `time_scale: 1`, defaults are 50µs prefill per
+token and 20ms decode per output token.
 
 ## Run
 
@@ -80,7 +85,8 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 
 ## Router and worker changes
 
-`worker/` is unchanged.
+`worker/` is unchanged. Scenario `time_scale` is applied by the harness when it
+builds worker flush, heartbeat, and timeout values.
 
 `router/server.go`:
 

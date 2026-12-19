@@ -4,18 +4,13 @@ time_scale: 1
 
 router:
   replica_limit: 2
-  attempt_timeout: 250ms
+  attempt_timeout: 5s
   heartbeat_timeout: 2s
   window: 2ms
 
 workers:
   count: 2
   capacity: 4096
-
-gpu:
-  prefill_per_token: 20us
-  decode_per_token: 1ms
-  time_scale: 1
 
 workload:
   trees: 1

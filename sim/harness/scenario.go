@@ -131,9 +131,6 @@ func (s *Scenario) applyDefaults() {
 	if s.Burst == 0 {
 		s.Burst = 6
 	}
-	if s.GPU.TimeScale == 0 {
-		s.GPU.TimeScale = 0.001
-	}
 	if s.Output.Dir == "" {
 		s.Output.Dir = "results/" + s.Name
 		if s.Name == "" {

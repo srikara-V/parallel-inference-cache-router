@@ -11,9 +11,6 @@ workers:
   count: 2
   capacity: 4096
 
-gpu:
-  time_scale: 0.01
-
 workload:
   trees: 1
   prefix_tokens: 256

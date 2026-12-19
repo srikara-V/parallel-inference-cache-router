@@ -123,6 +123,10 @@ func (server *RouterServerImpl) retry(a *attempt, err error) {
 		return
 	}
 	server.stats.Retries++
-	j.retryAt = server.config.Now().Add(time.Duration(j.tries) * 5 * time.Millisecond)
+	delay := server.config.RetryDelay
+	if delay <= 0 {
+		delay = 5 * time.Millisecond
+	}
+	j.retryAt = server.config.Now().Add(time.Duration(j.tries) * delay)
 	server.pending = append(server.pending, j)
 }

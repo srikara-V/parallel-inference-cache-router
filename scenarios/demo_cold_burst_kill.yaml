@@ -8,18 +8,13 @@ time_scale: 1
 router:
   replica_limit: 1
   window: 2ms
-  attempt_timeout: 2s
+  attempt_timeout: 5s
   heartbeat_timeout: 400ms
 
 workers:
   count: 2
   capacity: 4096
   max_outstanding: 16
-
-gpu:
-  prefill_per_token: 20us
-  decode_per_token: 1ms
-  time_scale: 1
 
 workload:
   prefix_tokens: 1024

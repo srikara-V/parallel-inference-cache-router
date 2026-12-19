@@ -20,16 +20,16 @@ import (
 
 func main() {
 	var (
-		id          = flag.Uint("id", 1, "worker ID")
-		listen      = flag.String("listen", "127.0.0.1:0", "worker gRPC address")
-		routerAddr  = flag.String("router", "127.0.0.1:50051", "router gRPC address")
-		epochFile   = flag.String("epoch-file", "", "persistent epoch file path")
-		capacity    = flag.Int("capacity", 8192, "cache block capacity")
-		blockSize   = flag.Int("block-size", 32, "tokens per cache block")
-		maxOut      = flag.Int("max-outstanding", 16, "max concurrent executes")
-		prefill     = flag.Duration("prefill-per-token", time.Microsecond, "simulated prefill per token")
-		decode      = flag.Duration("decode-per-token", time.Millisecond, "simulated decode per output token")
-		timeScale   = flag.Float64("time-scale", 1, "multiplier on simulated delays")
+		id         = flag.Uint("id", 1, "worker ID")
+		listen     = flag.String("listen", "127.0.0.1:0", "worker gRPC address")
+		routerAddr = flag.String("router", "127.0.0.1:50051", "router gRPC address")
+		epochFile  = flag.String("epoch-file", "", "persistent epoch file path")
+		capacity   = flag.Int("capacity", 8192, "cache block capacity")
+		blockSize  = flag.Int("block-size", 32, "tokens per cache block")
+		maxOut     = flag.Int("max-outstanding", 16, "max concurrent executes")
+		prefill    = flag.Duration("prefill-per-token", 50*time.Microsecond, "simulated prefill per token")
+		decode     = flag.Duration("decode-per-token", 20*time.Millisecond, "simulated decode per output token")
+		timeScale  = flag.Float64("time-scale", 1, "multiplier on simulated delays")
 	)
 	flag.Parse()
 	if *epochFile == "" {

@@ -15,7 +15,7 @@ import (
 
 type Config struct {
 	BlockSize, ReplicaLimit, BatchSize, QueueSize, Retries int
-	Window, Prefill, Decode, Aging                         time.Duration
+	Window, Prefill, Decode, Aging, RetryDelay             time.Duration
 	HeartbeatTimeout, AttemptTimeout, RepairTimeout        time.Duration
 	Policy                                                 string
 	Now                                                    func() time.Time
@@ -23,7 +23,8 @@ type Config struct {
 
 func DefaultConfig() Config {
 	return Config{BlockSize: 32, ReplicaLimit: 4, BatchSize: 32, QueueSize: 512, Retries: 2,
-		Window: 2 * time.Millisecond, Prefill: time.Microsecond, Decode: time.Millisecond, Aging: 100 * time.Millisecond,
+		Window: 2 * time.Millisecond, Prefill: 50 * time.Microsecond, Decode: 20 * time.Millisecond, Aging: 100 * time.Millisecond,
+		RetryDelay:       5 * time.Millisecond,
 		HeartbeatTimeout: 2 * time.Second, AttemptTimeout: 30 * time.Second, RepairTimeout: 4 * time.Second,
 		Policy: "full", Now: time.Now}
 }
@@ -49,7 +50,8 @@ type RouterServerImpl struct {
 func MakeRouterServer(config Config) (*RouterServerImpl, error) {
 	if min(config.BlockSize, config.ReplicaLimit, config.BatchSize, config.QueueSize) < 1 ||
 		config.Retries < 0 || config.Now == nil || min(config.Window, config.Prefill, config.Decode) < 0 ||
-		min(config.Aging, config.HeartbeatTimeout, config.AttemptTimeout, config.RepairTimeout) <= 0 {
+		min(config.Aging, config.HeartbeatTimeout, config.AttemptTimeout, config.RepairTimeout) <= 0 ||
+		config.RetryDelay < 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid router configuration")
 	}
 	policy, err := scheduler.NormalizePolicy(config.Policy)

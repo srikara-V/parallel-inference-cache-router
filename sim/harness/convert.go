@@ -1,6 +1,8 @@
 package harness
 
 import (
+	"time"
+
 	"cs426.yale.edu/kv/router"
 	"cs426.yale.edu/kv/sim/client"
 	"cs426.yale.edu/kv/sim/gpu"
@@ -10,6 +12,7 @@ import (
 
 func (s Scenario) routerConfig() router.Config {
 	cfg := router.DefaultConfig()
+	gpu := s.gpuTimes()
 	if s.Router.BlockSize > 0 {
 		cfg.BlockSize = s.Router.BlockSize
 	}
@@ -28,6 +31,8 @@ func (s Scenario) routerConfig() router.Config {
 	if s.Router.Window > 0 {
 		cfg.Window = s.Router.Window.Duration()
 	}
+	cfg.Prefill = gpu.PrefillPerToken
+	cfg.Decode = gpu.DecodePerToken
 	if s.Router.Prefill > 0 {
 		cfg.Prefill = s.Router.Prefill.Duration()
 	}
@@ -49,6 +54,15 @@ func (s Scenario) routerConfig() router.Config {
 	if s.Router.Policy != "" {
 		cfg.Policy = s.Router.Policy
 	}
+	factor := s.scale()
+	cfg.Window = scaleDuration(cfg.Window, factor)
+	cfg.Prefill = scaleDuration(cfg.Prefill, factor)
+	cfg.Decode = scaleDuration(cfg.Decode, factor)
+	cfg.Aging = scaleDuration(cfg.Aging, factor)
+	cfg.HeartbeatTimeout = scaleDuration(cfg.HeartbeatTimeout, factor)
+	cfg.AttemptTimeout = scaleDuration(cfg.AttemptTimeout, factor)
+	cfg.RepairTimeout = scaleDuration(cfg.RepairTimeout, factor)
+	cfg.RetryDelay = scaleDuration(cfg.RetryDelay, factor)
 	return cfg
 }
 
@@ -77,10 +91,14 @@ func (s Scenario) workerConfig(id uint32, addr, epoch string) worker.Config {
 	if s.Workers.Heartbeat > 0 {
 		cfg.Heartbeat = s.Workers.Heartbeat.Duration()
 	}
+	factor := s.scale()
+	cfg.FlushInterval = scaleDuration(cfg.FlushInterval, factor)
+	cfg.Heartbeat = scaleDuration(cfg.Heartbeat, factor)
+	cfg.Timeout = scaleDuration(cfg.Timeout, factor)
 	return cfg
 }
 
-func (s Scenario) gpuConfig() gpu.Config {
+func (s Scenario) gpuTimes() gpu.Config {
 	cfg := gpu.DefaultConfig()
 	if s.Workers.BlockSize > 0 {
 		cfg.BlockSize = s.Workers.BlockSize
@@ -93,7 +111,15 @@ func (s Scenario) gpuConfig() gpu.Config {
 	if s.GPU.DecodePerToken > 0 {
 		cfg.DecodePerToken = s.GPU.DecodePerToken.Duration()
 	}
-	cfg.TimeScale = s.GPU.TimeScale
+	return cfg
+}
+
+func (s Scenario) gpuConfig() gpu.Config {
+	cfg := s.gpuTimes()
+	factor := s.scale()
+	cfg.PrefillPerToken = scaleDuration(cfg.PrefillPerToken, factor)
+	cfg.DecodePerToken = scaleDuration(cfg.DecodePerToken, factor)
+	cfg.TimeScale = 1
 	return cfg
 }
 
@@ -139,7 +165,7 @@ func (s Scenario) workloadConfig() workload.Config {
 
 func (s Scenario) clientConfig() client.Config {
 	cfg := client.DefaultConfig()
-	cfg.TimeScale = s.TimeScale
+	cfg.TimeScale = s.scale()
 	if s.Client.Timeout > 0 {
 		cfg.Timeout = s.Client.Timeout.Duration()
 	}
@@ -150,4 +176,8 @@ func (s Scenario) clientConfig() client.Config {
 		cfg.RetryBackoff = s.Client.RetryBackoff.Duration()
 	}
 	return cfg
+}
+
+func (s Scenario) faultAt(d Duration) time.Duration {
+	return scaleDuration(d.Duration(), s.scale())
 }

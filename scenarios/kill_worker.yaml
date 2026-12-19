@@ -12,9 +12,6 @@ workers:
   capacity: 4096
   history: 256
 
-gpu:
-  time_scale: 0.01
-
 workload:
   trees: 1
   prefix_tokens: 256

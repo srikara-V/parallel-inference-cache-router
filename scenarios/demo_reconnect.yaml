@@ -12,8 +12,5 @@ workers:
   capacity: 4096
   history: 256
 
-gpu:
-  time_scale: 0
-
 output:
   dir: results/demo_reconnect
