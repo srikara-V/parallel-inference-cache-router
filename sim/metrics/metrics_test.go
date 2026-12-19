@@ -32,6 +32,9 @@ func TestCollectDuplicatePrefillAndHitRate(t *testing.T) {
 	if report.PrefillTokens != 11 || report.DuplicatePrefill != 4 || report.AbortedPrefill != 4 {
 		t.Fatalf("prefill=%d duplicate=%d aborted=%d", report.PrefillTokens, report.DuplicatePrefill, report.AbortedPrefill)
 	}
+	if report.ReplicaPrefill != 0 || report.WastedDuplicatePrefill != 4 {
+		t.Fatalf("replica_prefill=%d wasted=%d", report.ReplicaPrefill, report.WastedDuplicatePrefill)
+	}
 	if report.HitRate != 1.0/3.0 {
 		t.Fatalf("hit_rate=%f", report.HitRate)
 	}

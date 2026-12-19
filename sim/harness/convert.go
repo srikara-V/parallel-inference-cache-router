@@ -91,6 +91,9 @@ func (s Scenario) workerConfig(id uint32, addr, epoch string) worker.Config {
 	if s.Workers.Heartbeat > 0 {
 		cfg.Heartbeat = s.Workers.Heartbeat.Duration()
 	}
+	if s.Workers.Timeout > 0 {
+		cfg.Timeout = s.Workers.Timeout.Duration()
+	}
 	factor := s.scale()
 	cfg.FlushInterval = scaleDuration(cfg.FlushInterval, factor)
 	cfg.Heartbeat = scaleDuration(cfg.Heartbeat, factor)
@@ -161,18 +164,43 @@ func (s Scenario) workloadConfig() workload.Config {
 		cfg.SpawnDelay = s.Workload.SpawnDelay.Duration()
 	}
 	cfg.ToolCallProb = s.Workload.ToolCallProb
+	if s.Workload.ToolPause > 0 {
+		cfg.ToolPause = s.Workload.ToolPause.Duration()
+	}
+	if s.Workload.ToolExtraMin > 0 {
+		cfg.ToolExtraMin = s.Workload.ToolExtraMin
+	}
+	if s.Workload.ToolExtraMax > 0 {
+		cfg.ToolExtraMax = s.Workload.ToolExtraMax
+	}
+	if s.Workload.OutputMin > 0 {
+		cfg.OutputMin = s.Workload.OutputMin
+	}
+	if s.Workload.OutputMax > 0 {
+		cfg.OutputMax = s.Workload.OutputMax
+	}
 	if s.Workload.LifetimeMin > 0 {
 		cfg.LifetimeMin = s.Workload.LifetimeMin.Duration()
 	}
 	if s.Workload.LifetimeMax > 0 {
 		cfg.LifetimeMax = s.Workload.LifetimeMax.Duration()
 	}
+	factor := s.scale()
+	cfg.ToolPause = scaleDuration(cfg.ToolPause, factor)
+	cfg.SiblingBurst = scaleDuration(cfg.SiblingBurst, factor)
+	cfg.SpawnDelay = scaleDuration(cfg.SpawnDelay, factor)
+	cfg.LifetimeMin = scaleDuration(cfg.LifetimeMin, factor)
+	cfg.LifetimeMax = scaleDuration(cfg.LifetimeMax, factor)
+	if factor > 0 && factor != 1 {
+		cfg.PoissonPerSec /= factor
+	}
 	return cfg
 }
 
 func (s Scenario) clientConfig() client.Config {
 	cfg := client.DefaultConfig()
-	cfg.TimeScale = s.scale()
+	// Arrival times are already compressed in workloadConfig.
+	cfg.TimeScale = 1
 	if s.Client.Timeout > 0 {
 		cfg.Timeout = s.Client.Timeout.Duration()
 	}

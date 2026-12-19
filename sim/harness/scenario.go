@@ -27,6 +27,7 @@ type Scenario struct {
 	DemoWorker uint32       `yaml:"demo_worker"`
 	Mutations  int          `yaml:"mutations"`
 	Burst      int          `yaml:"burst"`
+	SkipWrite  bool         `yaml:"-"`
 }
 
 type RouterFile struct {
@@ -53,6 +54,7 @@ type WorkersFile struct {
 	Limits         map[uint32]int `yaml:"limits"`
 	History        int            `yaml:"history"`
 	Heartbeat      Duration       `yaml:"heartbeat"`
+	Timeout        Duration       `yaml:"timeout"`
 }
 
 type GPUFile struct {
@@ -73,6 +75,11 @@ type WorkloadFile struct {
 	SiblingBurst  Duration `yaml:"sibling_burst"`
 	SpawnDelay    Duration `yaml:"spawn_delay"`
 	ToolCallProb  float64  `yaml:"tool_call_prob"`
+	ToolPause     Duration `yaml:"tool_pause"`
+	ToolExtraMin  int      `yaml:"tool_extra_min"`
+	ToolExtraMax  int      `yaml:"tool_extra_max"`
+	OutputMin     int      `yaml:"output_min"`
+	OutputMax     int      `yaml:"output_max"`
 	LifetimeMin   Duration `yaml:"lifetime_min"`
 	LifetimeMax   Duration `yaml:"lifetime_max"`
 }

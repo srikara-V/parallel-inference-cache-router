@@ -30,6 +30,19 @@ func Collect(scenario string, seed int64, specs []workload.RequestSpec, records 
 	if recomputed > unique {
 		dup = recomputed - unique
 	}
+	var replicaPrefill uint64
+	for _, rec := range records {
+		if rec.ErrorCode != "" || rec.Reason != "replicate" {
+			continue
+		}
+		replicaPrefill += uint64(rec.RecomputedTokens)
+	}
+	// replica_prefill is gross recompute from replicate placements; it can exceed
+	// duplicate_prefill because duplicate counts only tokens beyond the per-tree unique trie.
+	wasted := uint64(0)
+	if dup > replicaPrefill {
+		wasted = dup - replicaPrefill
+	}
 	recoveries := stats.Recoveries
 	if recoveries == nil {
 		recoveries = map[string]int{}
@@ -41,8 +54,10 @@ func Collect(scenario string, seed int64, specs []workload.RequestSpec, records 
 		Completed:        completed,
 		Failed:           failed,
 		PrefillTokens:    recomputed,
-		DuplicatePrefill: dup,
-		AbortedPrefill:   stats.AbortedPrefill,
+		DuplicatePrefill:       dup,
+		ReplicaPrefill:         replicaPrefill,
+		WastedDuplicatePrefill: wasted,
+		AbortedPrefill:         stats.AbortedPrefill,
 		UniqueTokens:     unique,
 		ReusedTokens:     reused,
 		HitRate:          hitRate(hits, completed),

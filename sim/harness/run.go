@@ -57,9 +57,15 @@ func Run(ctx context.Context, scenario Scenario) (Result, error) {
 
 	stats := cluster.Stats()
 	report := metrics.Collect(scenario.Name, scenario.Seed, specs, records, stats)
-	summary, err := metrics.Write(scenario.Output.Dir, report, records)
-	if err != nil {
-		return Result{}, err
+	var summary string
+	if !scenario.SkipWrite {
+		var err error
+		summary, err = metrics.Write(scenario.Output.Dir, report, records)
+		if err != nil {
+			return Result{}, err
+		}
+	} else {
+		summary = metrics.Summary(report)
 	}
 	result := Result{Scenario: scenario, Specs: specs, Records: records, Stats: stats, Report: report, Summary: summary}
 	if scenario.Name == "" || scenario.Name == "basic" {

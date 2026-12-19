@@ -6,14 +6,20 @@ controls the cluster, workload, faults, and output. One seed controls every RNG.
 window/aging/timeouts and Prefill/Decode estimates, worker flush/heartbeat,
 arrivals, and fault delays. Client timeouts stay in wall-clock time so retries
 can cover real reconnects. At `time_scale: 1`, defaults are 50µs prefill per
-token. Decode step time is 12ms + 8ms per active sequence, so one sequence
-takes 20ms per output token. Prefill is exclusive on a worker; concurrent
-prefills queue and that wait is reported as queue time.
+token. Decode step time is 12ms + `decode_per_seq` per active sequence. The default
+`decode_per_seq` is 8ms, so one sequence takes 20ms per output token. Real
+decode is memory-bandwidth bound, so a small extra per-sequence cost is the
+cheap-batch case. Prefill is exclusive on a worker; concurrent prefills queue
+and that wait is reported as queue time.
 
 ## Run
 
 ```bash
 go run ./cmd/simulate -config scenarios/basic.yaml
+go run ./cmd/simulate -config scenarios/realistic.yaml
+go run ./cmd/sweep -config scenarios/realistic.yaml
+scripts/run_practical_sweep.sh
+python3 scripts/plot_sweep.py results/sweep/runs.csv results/sweep
 go test -race ./...
 ```
 
@@ -45,6 +51,7 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 | `sim/faults` | Kill, restart, drop events, disconnect, stall, router restart |
 | `sim/metrics` | Prefill, reuse, latency, and recovery reports |
 | `cmd/simulate` | Runs one scenario file |
+| `cmd/sweep` | Fan-out and arrival-rate sweeps over policies, seeds, and repetitions |
 | `cmd/router`, `cmd/worker` | Process binaries |
 
 ## Scenarios
@@ -64,6 +71,11 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 | `demo_cold_burst.yaml` | Cold burst with one approved prefill; siblings join that reservation |
 | `demo_cold_burst_kill.yaml` | Same burst; kill the holder mid-prefill and resume on the survivor |
 | `demo_packing.yaml` | Section 6 A/B/C placement: B keeps GPU 1, A and C move |
+| `realistic.yaml` | 64K shared prefixes, 2K-8K children, fan-out 8, depth 2, 20 trees, 4 workers |
+
+`realistic.yaml` uses a large worker event `history`, long router `attempt_timeout` /
+`heartbeat_timeout`, and `workers.timeout` for sync RPCs so fan-out 16 does not drop
+worker streams or expire in-flight prefills under load.
 
 ## Metrics
 
@@ -84,6 +96,14 @@ go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch
 | `recoveries` | Repair counts by mode: `replay`, `merkle`, `snapshot` |
 | `recovery_ns` / `recovery_rpcs` | Repair time and RPCs |
 | tree `makespan_ns` | Time from a tree's first submit to its last finish |
+
+`cmd/sweep` writes `results/sweep/runs.csv` with one row per policy, setting,
+seed, and repetition. Settings are `fanout={2,4,8,16},per_seq={1ms,4ms,8ms}`
+and `arrival={low,medium,high}`. Flags `-fanouts`, `-policies`, `-per-seq`,
+`-arrivals`, and `-append` select subsets. It prints mean and min-max across
+all seeds and repetitions. `scripts/run_practical_sweep.sh` runs the recommended
+subset (fan-out 16 only for `full`). `scripts/plot_sweep.py` draws duplicate
+prefill, p99 latency, and mean tree makespan against fan-out.
 
 ## Router and worker changes
 
