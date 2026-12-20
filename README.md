@@ -23,6 +23,10 @@ are simulated in Go, so everything runs on a laptop. See our write-up
 * Implemented fault injection (worker kill/restart, dropped events, long disconnects, stalled prefills, router restart)
 * Added baseline and ablation policies and ran the experiments
 
+## AI Acknowledgment
+
+We used AI tools (Cursor/Codex) to help write code for core parts of the project, as allowed by the course policy. We used Grammarly/Claude to provide editing suggestions for the report. We reviewed every line and tested all generated code, and ran every experiment ourselves.
+
 ## Instructions
 
 Requires Go 1.27 or newer. No GPU is needed.
