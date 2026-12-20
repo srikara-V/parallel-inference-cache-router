@@ -1,121 +1,83 @@
-# Parallel inference cache router
+# Parallel Inference Cache Router
 
-Prefix-aware KV-cache router for branching agent inference. One scenario YAML
-controls the cluster, workload, faults, and output. One seed controls every RNG.
-`time_scale` multiplies every simulated duration: GPU prefill/decode, router
-window/aging/timeouts and Prefill/Decode estimates, worker flush/heartbeat,
-arrivals, and fault delays. Client timeouts stay in wall-clock time so retries
-can cover real reconnects. At `time_scale: 1`, defaults are 50µs prefill per
-token. Decode step time is 12ms + `decode_per_seq` per active sequence. The default
-`decode_per_seq` is 8ms, so one sequence takes 20ms per output token. Real
-decode is memory-bandwidth bound, so a small extra per-sequence cost is the
-cheap-batch case. Prefill is exclusive on a worker; concurrent prefills queue
-and that wait is reported as queue time.
+A cache-aware router for parallel AI agents. Agents that share a long context
+(e.g. a 64K-token codebase) send requests to a cluster of GPU workers. The
+router decides whether each request should reuse a cached prefix, wait for a
+worker that is already computing it, or recompute it on another worker. Workers
+are simulated in Go, so everything runs on a laptop. See our write-up
+[link] for the design and results.
 
-## Run
+## Group work
 
-```bash
-go run ./cmd/simulate -config scenarios/basic.yaml
-go run ./cmd/simulate -config scenarios/realistic.yaml
-go run ./cmd/sweep -config scenarios/realistic.yaml
-scripts/run_practical_sweep.sh
-python3 scripts/plot_sweep.py results/sweep/runs.csv results/sweep
+### Srikara
+
+* Wrote the design proposal for the router and cache management
+* Implemented the global radix tree index and worker event synchronization
+* Implemented cache repair (replay, Merkle, snapshot) and worker epochs
+* Implemented reservations, replication, the packing scheduler, and eviction
+
+### Sid
+
+* Implemented the simulated GPU worker and the in-process cluster harness
+* Built the branching agent workload generator, client, and metrics
+* Implemented fault injection (worker kill/restart, dropped events, long disconnects, stalled prefills, router restart)
+* Added baseline and ablation policies and ran the experiments
+
+## Instructions
+
+Requires Go 1.27 or newer. No GPU is needed.
+
+```
+go build ./...
 go test -race ./...
 ```
+You should see all tests passing.
 
-Each run writes `results/<scenario>/` with `summary.json`, `summary.txt`,
-`requests.csv`, and `trees.csv`.
+### Running a single scenario
 
-Standalone processes:
+Each scenario is one YAML file in `scenarios/`. For example,
+```
+go run ./cmd/simulate -config scenarios/basic.yaml
+```
+runs one agent tree and shows requests reusing the shared prefix. Results are
+written to `results/<scenario>/` (`summary.txt`, `summary.json`,
+`requests.csv`, `trees.csv`).
 
-```bash
+Other useful scenarios:
+
+* `demo_cold_burst.yaml`: 6 simultaneous requests for a cold prefix; only one prefill runs
+* `demo_cold_burst_kill.yaml`: same burst, but the worker computing the prefix is killed mid-prefill
+* `demo_packing.yaml`: the A/B/C placement example from our proposal
+* `demo_reconnect.yaml` / `demo_reconnect_expired.yaml`: a worker disconnects and the router repairs its view (replay, then Merkle/snapshot)
+* `kill_worker.yaml`, `restart_worker.yaml`, `drop_events.yaml`, `long_disconnect.yaml`, `stall_prefill.yaml`, `restart_router.yaml`: one fault each
+* `compare.yaml`: the same workload under every routing policy
+
+### Reproducing our results
+
+All experiments use `scenarios/realistic.yaml` with 10 trees, seeds 1–3, and a
+0.1× time scale. Main comparison (all policies, max fan-out 2/4/8/16):
+```
+go run ./cmd/sweep -config scenarios/realistic.yaml -only fanout \
+  -fanouts 2,4,8,16 -per-seq 4ms -seeds 1,2,3 -reps 1 -trees 10 -time-scale 0.1 \
+  -policies full,prefix-only,least-loaded,round-robin
+```
+Ablations:
+```
+go run ./cmd/sweep -config scenarios/realistic.yaml -only fanout -append \
+  -fanouts 2,8,16 -per-seq 4ms -seeds 1,2,3 -reps 1 -trees 10 -time-scale 0.1 \
+  -policies full-no-replication,full-no-packing
+```
+Fan-out 16 is slow and memory-heavy; run it with `-parallel 1`. Our final
+results are in `results/sweep/final_runs.csv` and `final_summary.md`, and the
+plots are in `results/sweep/final_plots/`.
+To plot a CSV:
+```
+python3 scripts/plot_sweep.py results/sweep/final_runs.csv results/sweep/final_plots
+```
+
+### Running the router and workers as separate processes
+
+```
 go run ./cmd/router -listen 127.0.0.1:50051 -policy full
 go run ./cmd/worker -id 1 -listen 127.0.0.1:50052 -router 127.0.0.1:50051 -epoch-file /tmp/worker1.epoch
 ```
-
-## Packages
-
-| Package | Role |
-|---|---|
-| `router/` | Directory, packing scheduler, reservations, replication, recovery |
-| `worker/` | Local KV cache, Execute/Replay/snapshot, event stream |
-| `internal/cache` | Block IDs, leases, eviction |
-| `internal/index` | Compressed prefix tree |
-| `internal/scheduler` | Placement policies: `full`, `prefix-only`, `least-loaded`, `round-robin` |
-| `internal/syncer` | Event log, Merkle repair, snapshots |
-| `internal/cluster` | Worker epoch files |
-| `sim/gpu` | Simulated prefill/decode executor |
-| `sim/workload` | Seeded agent trees and simultaneous bursts |
-| `sim/client` | Timed Infer calls and retries with the same request ID |
-| `sim/harness` | In-process cluster, scenario loader, demo checks |
-| `sim/faults` | Kill, restart, drop events, disconnect, stall, router restart |
-| `sim/metrics` | Prefill, reuse, latency, and recovery reports |
-| `cmd/simulate` | Runs one scenario file |
-| `cmd/sweep` | Fan-out and arrival-rate sweeps over policies, seeds, and repetitions |
-| `cmd/router`, `cmd/worker` | Process binaries |
-
-## Scenarios
-
-| File | What it shows |
-|---|---|
-| `basic.yaml` | Sibling reuse of a shared prefix |
-| `kill_worker.yaml` | Worker death and revive |
-| `restart_worker.yaml` | Empty restart with a new epoch |
-| `drop_events.yaml` | Replay after dropped cache events |
-| `long_disconnect.yaml` | Merkle/snapshot repair after a long disconnect |
-| `stall_prefill.yaml` | Stalled prefill expires and retries elsewhere |
-| `restart_router.yaml` | Router rebind; clients retry the same IDs |
-| `compare.yaml` | Same seed and workload on every placement policy |
-| `demo_reconnect.yaml` | Disconnect, mutate, reconnect; replay converges |
-| `demo_reconnect_expired.yaml` | Same demo after replay history expires |
-| `demo_cold_burst.yaml` | Cold burst with one approved prefill; siblings join that reservation |
-| `demo_cold_burst_kill.yaml` | Same burst; kill the holder mid-prefill and resume on the survivor |
-| `demo_packing.yaml` | Section 6 A/B/C placement: B keeps GPU 1, A and C move |
-| `realistic.yaml` | 64K shared prefixes, 2K-8K children, fan-out 8, depth 2, 20 trees, 4 workers |
-
-`realistic.yaml` uses a large worker event `history`, long router `attempt_timeout` /
-`heartbeat_timeout`, and `workers.timeout` for sync RPCs so fan-out 16 does not drop
-worker streams or expire in-flight prefills under load.
-
-## Metrics
-
-| Metric | Meaning |
-|---|---|
-| `completed` / `failed` | Finished requests versus errors |
-| `prefill_tokens` | Tokens recomputed across completed requests |
-| `unique_tokens` | Distinct prompt tokens in each tree, counted once |
-| `duplicate_prefill` | Recomputed tokens beyond the unique tree tokens |
-| `aborted_prefill` | Tokens from attempts abandoned after a failure or cancel |
-| `reused_tokens` | Tokens served from a worker cache |
-| `hit_rate` | Fraction of completed requests with any reuse |
-| `token_hit_rate` | Reused tokens divided by reused plus recomputed tokens |
-| `p50_ns` / `p95_ns` / `p99_ns` | Client elapsed-time percentiles |
-| `joins` | Requests that waited for an in-flight prefix and then reused it |
-| `replicas` | Extra copies approved for a shared prefix |
-| `events` / `batches` | Cache events and sync batches seen by the router |
-| `recoveries` | Repair counts by mode: `replay`, `merkle`, `snapshot` |
-| `recovery_ns` / `recovery_rpcs` | Repair time and RPCs |
-| tree `makespan_ns` | Time from a tree's first submit to its last finish |
-
-`cmd/sweep` writes `results/sweep/runs.csv` with one row per policy, setting,
-seed, and repetition. Settings are `fanout={2,4,8,16},per_seq={1ms,4ms,8ms}`
-and `arrival={low,medium,high}`. Flags `-fanouts`, `-policies`, `-per-seq`,
-`-arrivals`, and `-append` select subsets. It prints mean and min-max across
-all seeds and repetitions. `scripts/run_practical_sweep.sh` runs the recommended
-subset (fan-out 16 only for `full`). `scripts/plot_sweep.py` draws duplicate
-prefill, p99 latency, and mean tree makespan against fan-out.
-
-## Router and worker changes
-
-`worker/` is unchanged. Scenario `time_scale` is applied by the harness when it
-builds worker flush, heartbeat, and timeout values.
-
-`router/server.go`:
-
-- Added `Config.Policy` with default `"full"`.
-- Unknown policies are rejected.
-- Baseline policies (`prefix-only`, `least-loaded`, `round-robin`) place one
-  request at a time and skip the collection window.
-
-`cmd/router/main.go` gained a `-policy` flag so the same switch is available
-outside the simulator.
