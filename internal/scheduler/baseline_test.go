@@ -54,6 +54,15 @@ func TestNormalizePolicy(t *testing.T) {
 	if _, err := NormalizePolicy("random"); err == nil {
 		t.Fatal("expected unknown policy error")
 	}
+	for _, name := range []string{"full-no-replication", "full-no-packing"} {
+		got, err := NormalizePolicy(name)
+		if err != nil || got != name {
+			t.Fatalf("%s=%q err=%v", name, got, err)
+		}
+		if !UsesFullPlanner(name) {
+			t.Fatalf("%s should use the full planner", name)
+		}
+	}
 }
 
 func testPlanner(name string) *Planner {
