@@ -67,9 +67,19 @@ func RunSweep(ctx context.Context, cfg SweepConfig) ([]metrics.SweepRow, error) 
 		}
 	}
 	for _, arrival := range cfg.Arrivals {
+		perSeq := time.Duration(0)
+		if len(cfg.PerSeq) > 0 {
+			perSeq = cfg.PerSeq[0]
+		}
 		setting := "arrival=" + arrival.Name
+		if perSeq > 0 {
+			setting = fmt.Sprintf("arrival=%s,per_seq=%s", arrival.Name, perSeq)
+		}
 		next, err := runSetting(ctx, cfg, setting, func(s *Scenario) {
 			s.Workload.PoissonPerSec = arrival.Rate
+			if perSeq > 0 {
+				s.GPU.DecodePerSeq = Duration(perSeq)
+			}
 		})
 		rows = append(rows, next...)
 		if err != nil {

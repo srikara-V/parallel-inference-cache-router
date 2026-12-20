@@ -14,10 +14,21 @@ func NormalizePolicy(name string) (string, error) {
 	switch name {
 	case "", "full":
 		return "full", nil
-	case "prefix-only", "least-loaded", "round-robin":
+	case "full-no-replication", "full-no-packing", "prefix-only", "least-loaded", "round-robin":
 		return name, nil
 	default:
 		return "", fmt.Errorf("unknown policy %q", name)
+	}
+}
+
+// UsesFullPlanner reports policies that keep reservations and the packing
+// scheduler. Ablations change only replication or the collection window.
+func UsesFullPlanner(name string) bool {
+	switch name {
+	case "", "full", "full-no-replication", "full-no-packing":
+		return true
+	default:
+		return false
 	}
 }
 

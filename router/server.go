@@ -59,10 +59,13 @@ func MakeRouterServer(config Config) (*RouterServerImpl, error) {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	config.Policy = policy
-	if policy != "full" {
-		// Baselines place one request at a time and skip the collection window.
+	if !scheduler.UsesFullPlanner(policy) || policy == "full-no-packing" {
+		// Baselines and the no-packing ablation place one request at a time.
 		config.Window = 0
 		config.BatchSize = 1
+	}
+	if policy == "full-no-replication" {
+		config.ReplicaLimit = 1
 	}
 	var seed [8]byte
 	rand.Read(seed[:])

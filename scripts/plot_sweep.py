@@ -6,17 +6,26 @@ import os
 import sys
 from collections import defaultdict
 
-POLICIES = ["full", "prefix-only", "least-loaded", "round-robin"]
+POLICIES = [
+    "full",
+    "full-no-replication",
+    "full-no-packing",
+    "prefix-only",
+    "least-loaded",
+    "round-robin",
+]
 COLORS = {
     "full": "#1f4e79",
+    "full-no-replication": "#2e75b6",
+    "full-no-packing": "#9dc3e6",
     "prefix-only": "#c45911",
     "least-loaded": "#548235",
     "round-robin": "#7030a0",
 }
 PLOTS = [
-    ("duplicate_prefill", "Duplicate prefill vs fan-out", "duplicate prefill tokens"),
-    ("p99_ns", "p99 latency vs fan-out", "p99 latency (ms)"),
-    ("mean_makespan_ns", "Tree makespan vs fan-out", "mean tree makespan (ms)"),
+    ("duplicate_prefill", "Duplicate prefill vs max fan-out", "duplicate prefill tokens"),
+    ("p99_ns", "p99 latency vs max fan-out", "p99 latency (s)"),
+    ("mean_makespan_ns", "Tree makespan vs max fan-out", "mean tree makespan (ms)"),
 ]
 
 
@@ -45,7 +54,9 @@ def means(rows, metric):
         if per_seq not in per_seqs:
             per_seqs.append(per_seq)
         value = float(row[metric])
-        if metric.endswith("_ns"):
+        if metric == "p99_ns":
+            value /= 1e9
+        elif metric.endswith("_ns"):
             value /= 1e6
         buckets[(per_seq, row["policy"], fan)].append(value)
     out = {}
@@ -83,7 +94,7 @@ def svg_plot(title, ylabel, fans, series):
         f'<text x="{width/2}" y="24" text-anchor="middle" font-size="16">{title}</text>',
         f'<line x1="{left}" y1="{top}" x2="{left}" y2="{top+plot_h}" stroke="#333"/>',
         f'<line x1="{left}" y1="{top+plot_h}" x2="{left+plot_w}" y2="{top+plot_h}" stroke="#333"/>',
-        f'<text x="{width/2}" y="{height-12}" text-anchor="middle" font-size="12">fan-out</text>',
+        f'<text x="{width/2}" y="{height-12}" text-anchor="middle" font-size="12">max fan-out</text>',
         f'<text x="16" y="{height/2}" text-anchor="middle" font-size="12" transform="rotate(-90 16 {height/2})">{ylabel}</text>',
     ]
     for fan in fans:
@@ -107,8 +118,8 @@ def svg_plot(title, ylabel, fans, series):
         parts.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="2"/>')
         for fan, val in points:
             parts.append(f'<circle cx="{x_of(fan):.1f}" cy="{y_of(val):.1f}" r="3.5" fill="{color}"/>')
-        parts.append(f'<rect x="{left+plot_w-130}" y="{legend_y}" width="10" height="10" fill="{color}"/>')
-        parts.append(f'<text x="{left+plot_w-114}" y="{legend_y+10}" font-size="11">{policy}</text>')
+        parts.append(f'<rect x="{left+plot_w-168}" y="{legend_y}" width="10" height="10" fill="{color}"/>')
+        parts.append(f'<text x="{left+plot_w-152}" y="{legend_y+10}" font-size="11">{policy}</text>')
         legend_y += 16
     parts.append("</svg>")
     return "\n".join(parts)
@@ -117,11 +128,14 @@ def svg_plot(title, ylabel, fans, series):
 def main():
     csv_path = sys.argv[1] if len(sys.argv) > 1 else "results/sweep/runs.csv"
     out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(csv_path) or "."
+    only_per_seq = sys.argv[3] if len(sys.argv) > 3 else None
     os.makedirs(out_dir, exist_ok=True)
     rows = load_rows(csv_path)
     for metric, title, ylabel in PLOTS:
         per_seqs, fans, values = means(rows, metric)
         for per_seq in per_seqs:
+            if only_per_seq and per_seq != only_per_seq:
+                continue
             series = {}
             for policy in POLICIES:
                 points = []

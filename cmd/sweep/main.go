@@ -61,7 +61,10 @@ func main() {
 		cfg.Arrivals = nil
 	case "arrival":
 		cfg.FanOuts = nil
-		cfg.PerSeq = nil
+		// Keep a single per-seq so arrival runs use the requested decode cost.
+		if len(cfg.PerSeq) > 1 {
+			cfg.PerSeq = cfg.PerSeq[:1]
+		}
 	case "all":
 	default:
 		fatal(fmt.Errorf("unknown -only %q", *only))

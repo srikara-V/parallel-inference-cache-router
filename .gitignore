@@ -1,6 +1,11 @@
 /Parallel-Agent-KV-Cache-Go.md
 /bin/
-results/
+results/**
+!results/sweep/
+!results/sweep/final_runs.csv
+!results/sweep/final_summary.md
+!results/sweep/final_plots/
+!results/sweep/final_plots/**
 /coverage*
 *.test
 *.prof
