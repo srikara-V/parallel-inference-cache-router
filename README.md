@@ -27,6 +27,19 @@ design and results.
 
 We used AI tools (Cursor/Codex) to help write code for core parts of the project, as allowed by the course policy. We used Grammarly/Claude to provide editing suggestions for the report. We reviewed every line and tested all generated code, and ran every experiment ourselves.
 
+We would specifically like to acknowledge the following Go features and programming idioms that AI introduced or recommended and that we subsequently studied and implemented:
+
+- Iterator-based map and slice operations (`maps.Keys()`, `slices.Sorted()`).
+- Non-blocking channel notifications using empty structs and `select` statements.
+- Direct conversions between byte slices and fixed-size arrays.
+- Direct expansion of strings into byte slices using `append()`.
+- Generic gRPC interfaces for bidirectional streaming.
+- Higher-order functions and callback-based execution.
+- Function-valued configuration fields for clock injection.
+- Generic slice utilities with custom predicates and comparators (`slices.DeleteFunc()`, `slices.SortStableFunc()`).
+- Binary serialization utilities (`binary.BigEndian.AppendUint32()`, `AppendUint64()`).
+- Fixed-size arrays as map keys for cache indexing. 
+
 ## Program Structure
 
 - `cmd/` — entry points
