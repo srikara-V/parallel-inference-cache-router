@@ -27,6 +27,26 @@ are simulated in Go, so everything runs on a laptop. See our write-up
 
 We used AI tools (Cursor/Codex) to help write code for core parts of the project, as allowed by the course policy. We used Grammarly/Claude to provide editing suggestions for the report. We reviewed every line and tested all generated code, and ran every experiment ourselves.
 
+## Program Structure
+
+- `cmd/` — entry points
+  - `router/`, `worker/` — run the router and workers as separate processes
+  - `simulate/` — runs one scenario in a single process
+  - `sweep/` — runs the experiment sweeps and writes CSV results
+- `router/` — router server: request handling, dispatch, membership
+- `worker/` — worker server: local KV cache, event streaming, heartbeats, epochs
+- `internal/`
+  - `cache/` — block hashing and the worker's local radix cache with leaf-first LRU eviction
+  - `index/` — global radix tree of which workers hold which prefixes
+  - `scheduler/` — cache-aware placement, in-flight reservations, replication, packing
+  - `syncer/` — event batching, replay, Merkle repair and snapshots
+  - `cluster/` — starts a router and workers together for tests and simulation
+- `sim/` — simulation layer: simulated GPU, agent-tree workload generator, client with retries, metrics, fault injection, test harness
+- `api/` — gRPC protobuf definitions and generated code
+- `scenarios/` — YAML scenario configs (e.g. `realistic.yaml`)
+- `scripts/` — scripts to run the sweeps and summarize results
+- `results/` — experiment CSVs used in the report
+
 ## Instructions
 
 Requires Go 1.27 or newer. No GPU is needed.
