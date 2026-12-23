@@ -4,8 +4,8 @@ A cache-aware router for parallel AI agents. Agents that share a long context
 (e.g. a 64K-token codebase) send requests to a cluster of GPU workers. The
 router decides whether each request should reuse a cached prefix, wait for a
 worker that is already computing it, or recompute it on another worker. Workers
-are simulated in Go, so everything runs on a laptop. See our write-up
-[link] for the design and results.
+are simulated in Go, so everything runs on a laptop. See report.pdf for the
+design and results.
 
 ## Group work
 
@@ -43,6 +43,7 @@ We used AI tools (Cursor/Codex) to help write code for core parts of the project
   - `cluster/` — starts a router and workers together for tests and simulation
 - `sim/` — simulation layer: simulated GPU, agent-tree workload generator, client with retries, metrics, fault injection, test harness
 - `api/` — gRPC protobuf definitions and generated code
+- `tools/` — `splitproto`, which groups generated protobuf code by API concern
 - `scenarios/` — YAML scenario configs (e.g. `realistic.yaml`)
 - `scripts/` — scripts to run the sweeps and summarize results
 - `results/` — experiment CSVs used in the report
@@ -88,7 +89,7 @@ go run ./cmd/sweep -config scenarios/realistic.yaml -only fanout \
 Ablations:
 ```
 go run ./cmd/sweep -config scenarios/realistic.yaml -only fanout -append \
-  -fanouts 2,8,16 -per-seq 4ms -seeds 1,2,3 -reps 1 -trees 10 -time-scale 0.1 \
+  -fanouts 2,4,8,16 -per-seq 4ms -seeds 1,2,3 -reps 1 -trees 10 -time-scale 0.1 \
   -policies full-no-replication,full-no-packing
 ```
 Fan-out 16 is slow and memory-heavy; run it with `-parallel 1`. Our final
