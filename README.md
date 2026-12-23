@@ -9,14 +9,14 @@ design and results.
 
 ## Group work
 
-### Srikara
+### Srikara Vishnubhatla (ssv23)
 
 * Wrote the design proposal for the router and cache management
 * Implemented the global radix tree index and worker event synchronization
 * Implemented cache repair (replay, Merkle, snapshot) and worker epochs
 * Implemented reservations, replication, the packing scheduler, and eviction
 
-### Sid
+### Sid Kancharapu (snk32)
 
 * Implemented the simulated GPU worker and the in-process cluster harness
 * Built the branching agent workload generator, client, and metrics
